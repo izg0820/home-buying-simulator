@@ -226,13 +226,24 @@
           <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
             <h2 class="text-base sm:text-lg font-bold text-slate-900 flex items-center gap-2">
               <span class="w-6 h-6 rounded-lg bg-indigo-600 text-white text-xs font-bold flex items-center justify-center">2</span>
-              가전 & 인테리어 예산
+              혼수가전 & 인테리어 예산
             </h2>
             <span id="applianceTotalDisplay" class="text-sm sm:text-base font-extrabold text-indigo-600">-</span>
           </div>
-          <p class="text-xs text-slate-500 mb-3.5">필요한 품목만 체크하고 예상 금액을 수정하세요.</p>
+          <p class="text-xs text-slate-500 mb-3.5">필요한 품목만 체크하고 예상 금액을 수정하세요. 목록에 없는 품목은 아래에서 직접 추가할 수 있습니다.</p>
 
-          <div id="applianceList" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mb-5"></div>
+          <div id="applianceList" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mb-3"></div>
+
+          <form id="customApplianceForm" class="flex items-center gap-2 mb-5">
+            <input id="customNameInput" type="text" maxlength="20" placeholder="품목 이름 (예: 안마의자)" required
+              class="flex-1 min-w-0 text-xs sm:text-sm text-slate-900 bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-indigo-500" />
+            <input id="customPriceInput" type="number" min="0" max="1000" step="any" placeholder="금액" required
+              class="w-20 text-right text-xs sm:text-sm font-bold text-slate-900 bg-white border border-slate-200 rounded-lg px-2 py-1.5 focus:outline-none focus:border-indigo-500" />
+            <span class="text-xs text-slate-500">만</span>
+            <button id="customAddBtn" type="submit" class="shrink-0 px-3 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 text-white hover:bg-indigo-700 transition disabled:opacity-40 disabled:cursor-not-allowed">
+              + 추가
+            </button>
+          </form>
 
           <div class="bg-slate-50 rounded-xl p-4 border border-slate-200/70 space-y-3">
             <div class="flex flex-wrap justify-between items-center gap-2">
@@ -550,14 +561,21 @@
   </div>
 
   <script>
-    // 기본 가전 품목
+    // 기본 혼수가전 품목 (id는 공유 링크 키 — 기존 id 변경 금지)
     const DEFAULT_APPLIANCES = [
       { id: 'fridge', name: '냉장고', price: 280, checked: true },
       { id: 'washer', name: '세탁기·건조기', price: 350, checked: true },
       { id: 'robot', name: '로봇청소기', price: 150, checked: true },
       { id: 'dish', name: '식기세척기', price: 135, checked: true },
       { id: 'food', name: '음식물처리기', price: 85, checked: false },
-      { id: 'air', name: '공기청정기', price: 80, checked: false }
+      { id: 'air', name: '공기청정기', price: 80, checked: false },
+      { id: 'tv', name: 'TV', price: 200, checked: false },
+      { id: 'aircon', name: '에어컨', price: 250, checked: false },
+      { id: 'kimchi', name: '김치냉장고', price: 150, checked: false },
+      { id: 'styler', name: '의류관리기', price: 150, checked: false },
+      { id: 'induction', name: '인덕션', price: 100, checked: false },
+      { id: 'oven', name: '전자레인지·오븐', price: 50, checked: false },
+      { id: 'vacuum', name: '무선청소기', price: 80, checked: false }
     ];
 
     const DEFAULT_STATE = {
@@ -634,6 +652,33 @@
           if (!isNaN(Number(prc))) target.price = clamp(Number(prc), 0, 1000, target.price);
         });
       }
+
+      if (params.has('custom')) {
+        state.appliances = [...state.appliances, ...parseCustomAppliances(params.get('custom'))];
+      }
+    }
+
+    let customSeq = 0;
+
+    /**
+     * 직접 추가 가전 항목 생성
+     * @param name 품목 이름
+     * @param price 금액
+     * @return 실패 사유 (성공 시 null)
+     */
+    function addCustomAppliance(name, price) {
+      const customCount = state.appliances.filter(a => a.custom).length;
+      const cleaned = sanitizeApplianceName(name);
+      if (!cleaned) return '품목 이름을 입력하세요.';
+      if (customCount >= CUSTOM_APPLIANCE_LIMIT.count) return `직접 추가는 최대 ${CUSTOM_APPLIANCE_LIMIT.count}개까지입니다.`;
+      state.appliances = [...state.appliances, {
+        id: `n${customSeq++}`,
+        name: cleaned,
+        price: clamp(price, 0, CUSTOM_APPLIANCE_LIMIT.price, 0),
+        checked: true,
+        custom: true
+      }];
+      return null;
     }
 
     // 현재 상태를 공유 URL로 인코딩
@@ -655,7 +700,9 @@
       p.set('salary2', state.salary2);
       p.set('nw', state.newlywed ? '1' : '0');
       p.set('cap', state.capital ? '1' : '0');
-      p.set('app', state.appliances.map(a => `${a.id}:${a.checked ? 1 : 0}:${a.price}`).join(','));
+      p.set('app', state.appliances.filter(a => !a.custom).map(a => `${a.id}:${a.checked ? 1 : 0}:${a.price}`).join(','));
+      const customs = state.appliances.filter(a => a.custom);
+      if (customs.length > 0) p.set('custom', serializeCustomAppliances(customs));
       return url.toString();
     }
 
@@ -668,20 +715,36 @@
         row.className = `flex items-center justify-between p-2.5 rounded-xl border transition ${
           item.checked ? 'bg-indigo-50/40 border-indigo-200' : 'bg-slate-50 border-slate-200/70 opacity-60'
         }`;
+        // 이름은 공유 링크로 들어올 수 있는 외부 입력이라 템플릿에 넣지 않고 textContent로 설정
         row.innerHTML = `
           <label class="flex items-center gap-2.5 cursor-pointer select-none flex-1 min-w-0">
             <input type="checkbox" data-idx="${idx}" ${item.checked ? 'checked' : ''}
               class="app-check w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500 border-slate-300 cursor-pointer" />
-            <span class="text-xs sm:text-sm font-medium text-slate-800 truncate">${item.name}</span>
+            <span class="app-name text-xs sm:text-sm font-medium text-slate-800 truncate"></span>
           </label>
           <div class="flex items-center gap-1 shrink-0 ml-2">
             <input type="number" data-idx="${idx}" value="${item.price}" min="0" max="1000" step="5"
               ${!item.checked ? 'disabled' : ''}
               class="app-price w-16 text-right text-xs sm:text-sm font-bold text-slate-900 bg-white border border-slate-200 rounded-lg px-2 py-1 focus:outline-none focus:border-indigo-500" />
             <span class="text-xs text-slate-500">만</span>
+            ${item.custom ? `<button type="button" data-idx="${idx}" aria-label="삭제"
+              class="app-remove ml-1 w-6 h-6 rounded-md text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition">✕</button>` : ''}
           </div>
         `;
+        row.querySelector('.app-name').textContent = item.name;
         container.appendChild(row);
+      });
+
+      const customCount = state.appliances.filter(a => a.custom).length;
+      $('customAddBtn').disabled = customCount >= CUSTOM_APPLIANCE_LIMIT.count;
+
+      container.querySelectorAll('.app-remove').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const idx = Number(btn.dataset.idx);
+          state.appliances = state.appliances.filter((_, i) => i !== idx);
+          renderAppliances();
+          recalculateAndRender();
+        });
       });
 
       container.querySelectorAll('.app-check').forEach(chk => {
@@ -1033,7 +1096,7 @@
         `• 매매가: ${formatManwon(state.price)}`,
         `• 부대비용: 약 ${cd.totalClosing.toLocaleString()}만 원 (취득세 ${cd.finalTax}만 / 중개 ${cd.finalBrokerFee}만 / 등기 ${cd.finalRegFee}만)`,
         `• 인테리어: ${state.interior.toLocaleString()}만 원`,
-        `• 가전(${m.applianceTotal.toLocaleString()}만): ${selectedApps || '없음'}`,
+        `• 혼수가전(${m.applianceTotal.toLocaleString()}만): ${selectedApps || '없음'}`,
         `------------------------------`,
         `• 대출(${state.term}년): ${describeLoan(m)}`,
         `• 주담대 합계: ${formatManwon(m.mortgageTotal)}`,
@@ -1083,6 +1146,20 @@
           syncInputsWithState();
           recalculateAndRender();
         });
+      });
+
+      $('customApplianceForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const error = addCustomAppliance($('customNameInput').value, Number($('customPriceInput').value) || 0);
+        if (error) {
+          showToast(error); // 입력값은 그대로 두고 알림만
+          return;
+        }
+        $('customNameInput').value = '';
+        $('customPriceInput').value = '';
+        renderAppliances();
+        recalculateAndRender();
+        $('customNameInput').focus();
       });
 
       [

@@ -329,10 +329,62 @@ function computeMetrics(s) {
   };
 }
 
+const CUSTOM_APPLIANCE_LIMIT = { count: 10, nameLength: 20, price: 1000 };
+
+/**
+ * 가전 이름 정리 — 제어 문자는 공백으로, 방향 제어 문자는 제거 후 길이 제한
+ * @param name 원본 이름
+ * @return 정리된 이름 (빈 문자열이면 무효)
+ */
+function sanitizeApplianceName(name) {
+  return String(name)
+    .replace(/[‪-‮⁦-⁩‎‏]/g, '')
+    .replace(/\p{Cc}/gu, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, CUSTOM_APPLIANCE_LIMIT.nameLength);
+}
+
+/**
+ * 직접 추가 가전 목록을 URL 파라미터 문자열로 변환
+ * @param items 직접 추가 가전 목록
+ * @return JSON 문자열 ([[이름, 금액, 체크]])
+ */
+function serializeCustomAppliances(items) {
+  return JSON.stringify(items.map(a => [a.name, a.price, a.checked ? 1 : 0]));
+}
+
+/**
+ * URL 파라미터 문자열에서 직접 추가 가전 목록 복원 (외부 입력 — 형식이 틀린 항목은 버림)
+ * @param raw JSON 문자열
+ * @return 직접 추가 가전 목록
+ */
+function parseCustomAppliances(raw) {
+  let parsed;
+  try {
+    parsed = JSON.parse(raw);
+  } catch (e) {
+    return []; // 깨진 링크는 직접 추가 항목 없이 진행
+  }
+  if (!Array.isArray(parsed)) return [];
+
+  return parsed
+    .filter(row => Array.isArray(row) && typeof row[0] === 'string' && sanitizeApplianceName(row[0]) !== '')
+    .slice(0, CUSTOM_APPLIANCE_LIMIT.count)
+    .map((row, idx) => ({
+      id: `c${idx}`,
+      name: sanitizeApplianceName(row[0]),
+      price: Math.min(CUSTOM_APPLIANCE_LIMIT.price, Math.max(0, Number(row[1]) || 0)),
+      checked: row[2] !== 0,
+      custom: true
+    }));
+}
+
 if (typeof module !== 'undefined') {
   module.exports = {
     POLICY, estimateNetMonthly, calculateClosingCosts, formatManwon,
     calcMonthlyPayment, calcRemainingPrincipal, buildGraduatedSchedule,
-    checkEligibility, computeMetrics
+    checkEligibility, computeMetrics,
+    CUSTOM_APPLIANCE_LIMIT, sanitizeApplianceName, serializeCustomAppliances, parseCustomAppliances
   };
 }

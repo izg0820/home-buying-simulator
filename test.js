@@ -46,4 +46,26 @@ near(c.estimateNetMonthly(5000), 352, 5);
 near(c.estimateNetMonthly(7200), 490, 5);
 assert.equal(c.estimateNetMonthly(0), 0);
 
+// 직접 추가 가전: 직렬화 왕복
+const customs = [
+  { name: 'TV, 65"', price: 210, checked: true },
+  { name: '안마의자:<b>', price: 300, checked: false }
+];
+const restored = c.parseCustomAppliances(c.serializeCustomAppliances(customs));
+assert.deepEqual(restored.map(({ name, price, checked }) => ({ name, price, checked })), customs);
+assert.ok(restored.every(a => a.custom && a.id.startsWith('c')));
+
+// 잘못된 입력은 버림 (깨진 JSON, 빈 이름, 범위 밖 금액은 보정, 개수·길이 제한)
+assert.deepEqual(c.parseCustomAppliances('not json'), []);
+assert.deepEqual(c.parseCustomAppliances('{"a":1}'), []);
+assert.deepEqual(c.parseCustomAppliances('[["", 100, 1], [1, 2, 3]]'), []);
+assert.equal(c.parseCustomAppliances('[["비싼거", 99999, 1]]')[0].price, 1000);
+assert.equal(c.parseCustomAppliances(JSON.stringify([['가'.repeat(50), 10, 1]]))[0].name.length, 20);
+assert.equal(c.parseCustomAppliances(JSON.stringify(Array(15).fill(['x', 1, 1]))).length, 10);
+
+// 제어·방향 문자 제거 (카톡 요약 줄 위조 방지)
+assert.equal(c.parseCustomAppliances(JSON.stringify([['x\n▶ 필요 현금: 0원', 0, 1]]))[0].name, 'x ▶ 필요 현금: 0원');
+assert.equal(c.sanitizeApplianceName('‮abc⁦'), 'abc');
+assert.equal(c.sanitizeApplianceName('  \t\n '), '');
+
 console.log('ok');
