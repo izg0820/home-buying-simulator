@@ -10,7 +10,7 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <!-- calc.js 수정 시 v 값 올림 — Pages 캐시(10분) 때문에 새 index.html + 예전 calc.js 조합이 생기는 것 방지 -->
   <!-- ponytail: 수동 버전 관리. 파일이 늘면 빌드 단계에서 해시 붙이는 방식으로 -->
-  <script src="calc.js?v=3"></script>
+  <script src="calc.js?v=4"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+KR:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -531,7 +531,7 @@
       </p>
       <ul class="list-disc pl-4 space-y-0.5">
         <li>정책 기준: <span id="policyAsOfText">2026.12</span> 웹 자료 기준. 신청 전에 주택도시기금(기금e든든)과 한국주택금융공사 공고로 다시 확인하세요.</li>
-        <li>디딤돌 한도 생애최초 2.4억·신혼 3.2억, 보금자리론 생애최초 4.2억, 대상 주택 6억 이하, 부부합산 소득 생애최초 7,000만·신혼 8,500만 이하로 계산합니다. 순자산 기준은 반영하지 않습니다.</li>
+        <li>디딤돌 한도 생애최초 2.4억·신혼 3.2억, 보금자리론 생애최초 4.2억, 대상 주택 6억 이하, 부부합산 소득 생애최초 7,000만·신혼 8,500만 이하로 계산합니다. 보금자리론 신혼은 합산을 넘어도 부부 중 1명(소득 있음)이 7,000만 이하면 그 배우자 명의로 가능한 것으로 봅니다(2026.10.19 개편). 순자산 기준은 반영하지 않습니다.</li>
         <li>세후 실수령은 4대보험과 근로소득세를 본인 1인 공제 기준으로 추정한 값이라 실제와 다를 수 있습니다.</li>
         <li>체증식 상환은 근사 모델이고, 등기비(채권 할인·법무사 보수)도 근사치입니다.</li>
       </ul>
@@ -785,6 +785,8 @@
     function describeLoan(m) {
       if (m.mortgageTotal === 0) return '정책대출 대상 아님';
       if (state.loanType === 'mix') {
+        if (m.didimPrincipal === 0) return `보금자리 ${formatManwon(m.bogeumPrincipal, false)} (디딤돌 대상 아님)`;
+        if (m.bogeumPrincipal === 0) return `디딤돌 ${formatManwon(m.didimPrincipal, false)} (보금자리 대상 아님)`;
         return `디딤돌 ${formatManwon(m.didimPrincipal, false)} + 보금자리 ${formatManwon(m.bogeumPrincipal, false)}`;
       }
       if (state.loanType === 'bogeum') return `보금자리론 단독 (${m.isGraduated ? '체증식' : '원리금균등'})`;
@@ -814,8 +816,21 @@
 
       // 자격 경고
       const box = $('eligibilityBox');
-      box.classList.toggle('hidden', m.eligibility.reasons.length === 0);
-      box.innerHTML = m.eligibility.reasons.map(r => `• ${r}`).join('<br>');
+      const notes = [...m.eligibility.reasons];
+      const borrowerKey = m.eligibility.bogeumSingleIncome;
+      if (borrowerKey && m.bogeumPrincipal > 0) {
+        const who = borrowerKey === 'salary1' ? '본인' : '배우자';
+        notes.push(`보금자리론은 ${who}(연 ${state[borrowerKey].toLocaleString()}만) 명의로 신청 시 가능 — 부부 중 1인 7,000만 이하 신혼 특례. 한도는 ${who} 소득 기준 DTI 심사로 더 작아질 수 있음`);
+      }
+      box.classList.toggle('hidden', notes.length === 0);
+      box.className = `${notes.length === 0 ? 'hidden ' : ''}text-[11px] font-semibold px-3 py-2 rounded-lg border ${
+        m.eligibility.reasons.length > 0 ? 'bg-rose-50 text-rose-700 border-rose-200' : 'bg-amber-50 text-amber-800 border-amber-200'
+      }`;
+      box.textContent = '';
+      notes.forEach((n, i) => {
+        if (i > 0) box.appendChild(document.createElement('br'));
+        box.appendChild(document.createTextNode(`• ${n}`));
+      });
 
       // 부대비용
       $('closingTotalDisplay').textContent = `약 ${cd.totalClosing.toLocaleString()}만 원`;

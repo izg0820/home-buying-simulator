@@ -13,7 +13,8 @@ const POLICY = {
   },
   bogeum: {
     limit: 42000,                       // 생애최초 4.2억
-    incomeCap: { firstTime: 7000, newlywed: 8500 }
+    incomeCap: { firstTime: 7000, newlywed: 8500 },
+    newlywedSingleIncomeCap: 7000       // 신혼: 합산 초과여도 부부 중 1명 7,000 이하면 그 배우자 명의로 가능 (2026.10.19~)
   },
   acqTaxRelief: { max: 200, priceCap: 120000 }, // 생애최초 취득세 감면 (2028.12.31까지 연장)
   creditMonths: 60
@@ -233,10 +234,12 @@ function buildGraduatedSchedule(principal, annualRate, years) {
 }
 
 /**
- * 정책대출 상품별 자격 확인 (주택가격·부부합산 소득)
+ * 정책대출 상품별 자격 확인 (주택가격·소득)
  * ponytail: 순자산·주택 수·DTI 심사는 미반영. 화면 안내 문구로만 고지
+ * ponytail: 디딤돌 신혼 1인 소득 기준은 시행 여부 미확인이라 합산만 적용. 공고 확인되면 보금자리와 같은 방식으로 추가
  * @param s 상태
- * @return { didimOk, bogeumOk, reasons }
+ * @return { didimOk, bogeumOk, bogeumSingleIncome, reasons }
+ *   bogeumSingleIncome: 1인 소득 기준으로 보금자리 자격을 얻었을 때 명의자 키('salary1'|'salary2'), 아니면 null
  */
 function checkEligibility(s) {
   const key = s.newlywed ? 'newlywed' : 'firstTime';
@@ -253,11 +256,22 @@ function checkEligibility(s) {
     didimOk = false;
     reasons.push(`부부합산 연소득 ${POLICY.didim.incomeCap[key].toLocaleString()}만 초과 — 디딤돌 대상 아님`);
   }
+  let bogeumSingleIncome = null;
   if (income > POLICY.bogeum.incomeCap[key]) {
-    bogeumOk = false;
-    reasons.push(`부부합산 연소득 ${POLICY.bogeum.incomeCap[key].toLocaleString()}만 초과 — 보금자리론 대상 아님`);
+    // 소득 0인 배우자는 명의자가 되어도 대출이 나오지 않으므로 제외. 둘 다 해당하면 DTI 여유가 큰 고소득 쪽
+    const singleCap = POLICY.bogeum.newlywedSingleIncomeCap;
+    const candidates = ['salary1', 'salary2']
+      .filter(k => s[k] > 0 && s[k] <= singleCap)
+      .sort((a, b) => s[b] - s[a]);
+    bogeumSingleIncome = s.newlywed && candidates.length > 0 ? candidates[0] : null;
+    if (!bogeumSingleIncome) {
+      bogeumOk = false;
+      reasons.push(s.newlywed
+        ? `부부합산 ${POLICY.bogeum.incomeCap[key].toLocaleString()}만 초과, 1인 ${singleCap.toLocaleString()}만 이하인 배우자도 없음 — 보금자리론 대상 아님`
+        : `부부합산 연소득 ${POLICY.bogeum.incomeCap[key].toLocaleString()}만 초과 — 보금자리론 대상 아님`);
+    }
   }
-  return { didimOk, bogeumOk, reasons };
+  return { didimOk, bogeumOk, bogeumSingleIncome, reasons };
 }
 
 /**

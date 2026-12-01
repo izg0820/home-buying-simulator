@@ -25,7 +25,16 @@ assert.equal(m.mortgageTotal, 0);
 assert.equal(m.eligibility.reasons.length, 1);
 
 // 소득 기준: 신혼 8,500 / 생애최초 7,000
-assert.equal(run({ salary1: 6000, salary2: 3000 }).mortgageTotal, 0);
+// 보금자리론 신혼은 부부 중 소득 있는 1명이 7,000 이하면 가능 (2026.10.19~), 디딤돌은 합산 유지
+m = run({ salary1: 6000, salary2: 3000 });
+assert.equal(m.didimPrincipal, 0);
+assert.equal(m.bogeumPrincipal, Math.floor(53500 * 0.7));
+assert.equal(m.eligibility.bogeumSingleIncome, 'salary1');                 // 둘 다 7,000 이하면 고소득 쪽
+assert.equal(run({ salary1: 7500, salary2: 3000 }).eligibility.bogeumSingleIncome, 'salary2');
+assert.equal(run({ salary1: 8000, salary2: 7500 }).mortgageTotal, 0);
+assert.equal(run({ salary1: 9000, salary2: 0 }).mortgageTotal, 0);        // 소득 0인 배우자는 1인 기준 불가
+assert.equal(run({ salary1: 6000, salary2: 3000, newlywed: false }).mortgageTotal, 0); // 비신혼은 합산만
+assert.equal(run({}).eligibility.bogeumSingleIncome, null);               // 합산으로 통과하면 1인 기준 불필요
 assert.equal(run({ newlywed: false }).mortgageTotal, 0);
 assert.equal(run({ newlywed: false, salary1: 4000, salary2: 3000 }).didimPrincipal, 24000);
 
