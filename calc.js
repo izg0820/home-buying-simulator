@@ -345,39 +345,111 @@ function sanitizeApplianceName(name) {
     .slice(0, CUSTOM_APPLIANCE_LIMIT.nameLength);
 }
 
+// 공유 링크 — 기본값과 다른 항목만 짧은 키로 담음 (기본값을 바꾸면 생략된 항목의 의미도 바뀜)
+const SHARE_NUM_KEYS = {
+  price: ['p', 10000, 90000],
+  interior: ['i', 0, 5000],
+  didimRate: ['dr', 2.8, 4.5],
+  bogeumRate: ['br', 3.8, 5.8],
+  credit: ['c', 0, 5000],
+  creditRate: ['cr', 3.5, 6.5],
+  salary1: ['s1', 0, 30000],
+  salary2: ['s2', 0, 30000]
+};
+const SHARE_BOOL_KEYS = { firstTimeTax: 'ft', brokerVat: 'bv', newlywed: 'nw', capital: 'cp' };
+const LOAN_CODES = { mix: 'm', bogeum: 'b', didimdol: 'd' };
+const TERMS = [30, 40];
+const APPLIANCE_PRICE_MAX = 1000;
+
 /**
- * 직접 추가 가전 목록을 URL 파라미터 문자열로 변환
- * @param items 직접 추가 가전 목록
- * @return JSON 문자열 ([[이름, 금액, 체크]])
+ * 상태를 공유용 쿼리 문자열로 변환 (기본값과 같은 항목 생략)
+ * @param s 현재 상태
+ * @param defaults 기본 상태
+ * @return 쿼리 문자열 ('?' 제외, 전부 기본값이면 빈 문자열)
  */
-function serializeCustomAppliances(items) {
-  return JSON.stringify(items.map(a => [a.name, a.price, a.checked ? 1 : 0]));
+function encodeShareQuery(s, defaults) {
+  const p = new URLSearchParams();
+  Object.entries(SHARE_NUM_KEYS).forEach(([key, [short]]) => {
+    if (s[key] !== defaults[key]) p.set(short, String(s[key]));
+  });
+  if (s.term !== defaults.term) p.set('y', String(s.term));
+  if (s.loanType !== defaults.loanType) p.set('t', LOAN_CODES[s.loanType]);
+  if (s.loanType === 'bogeum' && s.repayType === 'graduated') p.set('r', 'g');
+  Object.entries(SHARE_BOOL_KEYS).forEach(([key, short]) => {
+    if (s[key] !== defaults[key]) p.set(short, s[key] ? '1' : '0');
+  });
+
+  // 기본 가전: 바뀐 품목만 "[-]id[_금액]" ('-' = 체크 해제)
+  const tokens = defaults.appliances.flatMap(def => {
+    const cur = s.appliances.find(a => a.id === def.id);
+    if (!cur || (cur.checked === def.checked && cur.price === def.price)) return [];
+    return [`${cur.checked ? '' : '-'}${def.id}${cur.price !== def.price ? `_${cur.price}` : ''}`];
+  });
+  if (tokens.length > 0) p.set('a', tokens.join('.'));
+
+  // 직접 추가 가전: 항목마다 "[-]금액_이름"
+  s.appliances.filter(a => a.custom).forEach(a => {
+    p.append('x', `${a.checked ? '' : '-'}${a.price}_${a.name}`);
+  });
+  return p.toString();
 }
 
 /**
- * URL 파라미터 문자열에서 직접 추가 가전 목록 복원 (외부 입력 — 형식이 틀린 항목은 버림)
- * @param raw JSON 문자열
- * @return 직접 추가 가전 목록
+ * 공유용 쿼리 문자열에서 상태 복원 (외부 입력 — 범위 밖은 보정, 형식이 틀린 항목은 무시)
+ * @param search 쿼리 문자열
+ * @param defaults 기본 상태 (변경하지 않음)
+ * @return 새 상태
  */
-function parseCustomAppliances(raw) {
-  let parsed;
-  try {
-    parsed = JSON.parse(raw);
-  } catch (e) {
-    return []; // 깨진 링크는 직접 추가 항목 없이 진행
-  }
-  if (!Array.isArray(parsed)) return [];
+function decodeShareQuery(search, defaults) {
+  const p = new URLSearchParams(search);
+  const next = { ...defaults };
 
-  return parsed
-    .filter(row => Array.isArray(row) && typeof row[0] === 'string' && sanitizeApplianceName(row[0]) !== '')
+  Object.entries(SHARE_NUM_KEYS).forEach(([key, [short, min, max]]) => {
+    const raw = p.get(short);
+    const val = Number(raw);
+    if (raw === null || raw.trim() === '' || !Number.isFinite(val)) return;
+    next[key] = Math.min(max, Math.max(min, val));
+  });
+  const term = Number(p.get('y'));
+  if (TERMS.includes(term)) next.term = term;
+  const loanType = Object.keys(LOAN_CODES).find(k => LOAN_CODES[k] === p.get('t'));
+  if (loanType) next.loanType = loanType;
+  if (p.get('r') === 'g') next.repayType = 'graduated';
+  Object.entries(SHARE_BOOL_KEYS).forEach(([key, short]) => {
+    if (p.has(short)) next[key] = p.get(short) === '1';
+  });
+
+  const overrides = new Map();
+  (p.get('a') || '').split('.').forEach(token => {
+    const m = /^(-?)([a-z]+)(?:_(.*))?$/.exec(token);
+    if (m) overrides.set(m[2], { checked: m[1] !== '-', price: m[3] });
+  });
+  const base = defaults.appliances.map(def => {
+    const o = overrides.get(def.id);
+    if (!o) return { ...def };
+    const price = Number(o.price);
+    const isValidPrice = o.price !== undefined && o.price !== '' && Number.isFinite(price);
+    return {
+      ...def,
+      checked: o.checked,
+      price: isValidPrice ? Math.min(APPLIANCE_PRICE_MAX, Math.max(0, price)) : def.price
+    };
+  });
+
+  const customs = p.getAll('x')
+    .map(raw => /^(-?)(\d+(?:\.\d+)?)_([\s\S]*)$/.exec(raw))
+    .filter(m => m && sanitizeApplianceName(m[3]) !== '')
     .slice(0, CUSTOM_APPLIANCE_LIMIT.count)
-    .map((row, idx) => ({
+    .map((m, idx) => ({
       id: `c${idx}`,
-      name: sanitizeApplianceName(row[0]),
-      price: Math.min(CUSTOM_APPLIANCE_LIMIT.price, Math.max(0, Number(row[1]) || 0)),
-      checked: row[2] !== 0,
+      name: sanitizeApplianceName(m[3]),
+      price: Math.min(CUSTOM_APPLIANCE_LIMIT.price, Number(m[2])),
+      checked: m[1] !== '-',
       custom: true
     }));
+
+  next.appliances = [...base, ...customs];
+  return next;
 }
 
 if (typeof module !== 'undefined') {
@@ -385,6 +457,7 @@ if (typeof module !== 'undefined') {
     POLICY, estimateNetMonthly, calculateClosingCosts, formatManwon,
     calcMonthlyPayment, calcRemainingPrincipal, buildGraduatedSchedule,
     checkEligibility, computeMetrics,
-    CUSTOM_APPLIANCE_LIMIT, sanitizeApplianceName, serializeCustomAppliances, parseCustomAppliances
+    CUSTOM_APPLIANCE_LIMIT, sanitizeApplianceName, encodeShareQuery, decodeShareQuery
   };
 }
+

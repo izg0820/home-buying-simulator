@@ -47,24 +47,57 @@ near(c.estimateNetMonthly(7200), 490, 5);
 assert.equal(c.estimateNetMonthly(0), 0);
 
 // 직접 추가 가전: 직렬화 왕복
-const customs = [
-  { name: 'TV, 65"', price: 210, checked: true },
-  { name: '안마의자:<b>', price: 300, checked: false }
-];
-const restored = c.parseCustomAppliances(c.serializeCustomAppliances(customs));
-assert.deepEqual(restored.map(({ name, price, checked }) => ({ name, price, checked })), customs);
-assert.ok(restored.every(a => a.custom && a.id.startsWith('c')));
+// 공유 링크: 기본값만 다른 항목만 담음
+const DEFAULTS = {
+  ...base, price: 50000, credit: 2000, appliances: [
+    { id: 'fridge', name: '냉장고', price: 280, checked: true },
+    { id: 'tv', name: 'TV', price: 200, checked: false },
+    { id: 'dish', name: '식기세척기', price: 135, checked: true }
+  ]
+};
+const fresh = () => ({ ...DEFAULTS, appliances: DEFAULTS.appliances.map(a => ({ ...a })) });
+const strip = (s) => ({ ...s, appliances: s.appliances.map(({ name, price, checked, custom }) => ({ name, price, checked, custom: !!custom })) });
 
-// 잘못된 입력은 버림 (깨진 JSON, 빈 이름, 범위 밖 금액은 보정, 개수·길이 제한)
-assert.deepEqual(c.parseCustomAppliances('not json'), []);
-assert.deepEqual(c.parseCustomAppliances('{"a":1}'), []);
-assert.deepEqual(c.parseCustomAppliances('[["", 100, 1], [1, 2, 3]]'), []);
-assert.equal(c.parseCustomAppliances('[["비싼거", 99999, 1]]')[0].price, 1000);
-assert.equal(c.parseCustomAppliances(JSON.stringify([['가'.repeat(50), 10, 1]]))[0].name.length, 20);
-assert.equal(c.parseCustomAppliances(JSON.stringify(Array(15).fill(['x', 1, 1]))).length, 10);
+assert.equal(c.encodeShareQuery(fresh(), fresh()), '');
+assert.equal(c.encodeShareQuery({ ...fresh(), price: 37500, interior: 3600 }, fresh()), 'p=37500&i=3600');
 
-// 제어·방향 문자 제거 (카톡 요약 줄 위조 방지)
-assert.equal(c.parseCustomAppliances(JSON.stringify([['x\n▶ 필요 현금: 0원', 0, 1]]))[0].name, 'x ▶ 필요 현금: 0원');
+const changed = {
+  ...fresh(),
+  price: 41000, loanType: 'bogeum', repayType: 'graduated', term: 40,
+  bogeumRate: 4.35, salary1: 5200, newlywed: false, firstTimeTax: false,
+  appliances: [
+    { id: 'fridge', name: '냉장고', price: 300, checked: true },
+    { id: 'tv', name: 'TV', price: 200, checked: true },
+    { id: 'dish', name: '식기세척기', price: 135, checked: false },
+    { id: 'c0', name: 'TV, 65"_특가.세일', price: 210.5, checked: true, custom: true },
+    { id: 'c1', name: '안마의자', price: 300, checked: false, custom: true }
+  ]
+};
+const query = c.encodeShareQuery(changed, fresh());
+assert.ok(query.length < 200, query);
+assert.deepEqual(strip(c.decodeShareQuery(query, fresh())), strip(changed));
+
+// 디딤돌 포함 상품이면 체증식은 링크에 남기지 않음
+assert.ok(!c.encodeShareQuery({ ...fresh(), repayType: 'graduated' }, fresh()).includes('r='));
+
+// 잘못된 입력: 범위 밖은 보정, 모르는 값·깨진 항목은 무시
+let d = c.decodeShareQuery('p=999999&t=zz&y=35&s1=abc&a=nope.-dish.fridge_x&x=garbage&x=-5_&x=99999_비싼거', fresh());
+assert.equal(d.price, 90000);
+assert.equal(d.loanType, 'mix');
+assert.equal(d.term, 30);
+assert.equal(d.salary1, base.salary1);
+assert.equal(d.appliances.find(a => a.id === 'dish').checked, false);
+assert.equal(d.appliances.find(a => a.id === 'fridge').price, 280);
+const customsOut = d.appliances.filter(a => a.custom);
+assert.equal(customsOut.length, 1);
+assert.equal(customsOut[0].price, 1000);
+
+// 직접 추가 항목 개수·길이 제한, 제어·방향 문자 제거 (카톡 요약 줄 위조 방지)
+d = c.decodeShareQuery(new URLSearchParams(Array(15).fill(['x', '1_가'])).toString(), fresh());
+assert.equal(d.appliances.filter(a => a.custom).length, 10);
+d = c.decodeShareQuery(new URLSearchParams([['x', `1_${'가'.repeat(50)}`], ['x', '0_x\n▶ 필요 현금: 0원']]).toString(), fresh());
+assert.equal(d.appliances.filter(a => a.custom)[0].name.length, 20);
+assert.equal(d.appliances.filter(a => a.custom)[1].name, 'x ▶ 필요 현금: 0원');
 assert.equal(c.sanitizeApplianceName('‮abc⁦'), 'abc');
 assert.equal(c.sanitizeApplianceName('  \t\n '), '');
 

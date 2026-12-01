@@ -10,7 +10,7 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <!-- calc.js 수정 시 v 값 올림 — Pages 캐시(10분) 때문에 새 index.html + 예전 calc.js 조합이 생기는 것 방지 -->
   <!-- ponytail: 수동 버전 관리. 파일이 늘면 빌드 단계에서 해시 붙이는 방식으로 -->
-  <script src="calc.js?v=2"></script>
+  <script src="calc.js?v=3"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+KR:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -620,44 +620,7 @@
 
     // URL 쿼리에서 상태 복원
     function loadStateFromURL() {
-      const params = new URLSearchParams(window.location.search);
-      if (!params.toString()) return;
-      const num = (key, min, max) => {
-        if (params.has(key)) state[key] = clamp(Number(params.get(key)), min, max, state[key]);
-      };
-      const bool = (param, key) => {
-        if (params.has(param)) state[key] = params.get(param) === '1';
-      };
-
-      num('price', 10000, 90000);
-      num('interior', 0, 5000);
-      num('didimRate', 2.8, 4.5);
-      num('bogeumRate', 3.8, 5.8);
-      num('credit', 0, 5000);
-      num('creditRate', 3.5, 6.5);
-      num('salary1', 0, 30000);
-      num('salary2', 0, 30000);
-      bool('ftax', 'firstTimeTax');
-      bool('bvat', 'brokerVat');
-      bool('nw', 'newlywed');
-      bool('cap', 'capital');
-      if (['mix', 'bogeum', 'didimdol'].includes(params.get('type'))) state.loanType = params.get('type');
-      if (['equal', 'graduated'].includes(params.get('repay'))) state.repayType = params.get('repay');
-      if ([30, 40].includes(Number(params.get('term')))) state.term = Number(params.get('term'));
-
-      if (params.has('app')) {
-        params.get('app').split(',').forEach(token => {
-          const [id, chk, prc] = token.split(':');
-          const target = state.appliances.find(a => a.id === id);
-          if (!target) return;
-          target.checked = chk === '1';
-          if (!isNaN(Number(prc))) target.price = clamp(Number(prc), 0, 1000, target.price);
-        });
-      }
-
-      if (params.has('custom')) {
-        state.appliances = [...state.appliances, ...parseCustomAppliances(params.get('custom'))];
-      }
+      state = decodeShareQuery(window.location.search, createDefaultState());
     }
 
     let customSeq = 0;
@@ -683,29 +646,10 @@
       return null;
     }
 
-    // 현재 상태를 공유 URL로 인코딩
+    // 현재 상태를 공유 URL로 인코딩 (기본값과 다른 항목만)
     function buildShareURL() {
-      const url = new URL(window.location.href.split('?')[0]);
-      const p = url.searchParams;
-      p.set('price', state.price);
-      p.set('ftax', state.firstTimeTax ? '1' : '0');
-      p.set('bvat', state.brokerVat ? '1' : '0');
-      p.set('interior', state.interior);
-      p.set('type', state.loanType);
-      p.set('repay', state.loanType === 'bogeum' ? state.repayType : 'equal');
-      p.set('term', state.term);
-      p.set('didimRate', state.didimRate.toFixed(2));
-      p.set('bogeumRate', state.bogeumRate.toFixed(2));
-      p.set('credit', state.credit);
-      p.set('creditRate', state.creditRate.toFixed(1));
-      p.set('salary1', state.salary1);
-      p.set('salary2', state.salary2);
-      p.set('nw', state.newlywed ? '1' : '0');
-      p.set('cap', state.capital ? '1' : '0');
-      p.set('app', state.appliances.filter(a => !a.custom).map(a => `${a.id}:${a.checked ? 1 : 0}:${a.price}`).join(','));
-      const customs = state.appliances.filter(a => a.custom);
-      if (customs.length > 0) p.set('custom', serializeCustomAppliances(customs));
-      return url.toString();
+      const query = encodeShareQuery(state, createDefaultState());
+      return window.location.href.split(/[?#]/)[0] + (query ? `?${query}` : '');
     }
 
     // 가전 목록 렌더링
