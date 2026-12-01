@@ -8,7 +8,9 @@
   <!-- ponytail: Tailwind Play CDN (런타임 컴파일). 로딩 속도가 문제 되면 빌드된 CSS로 교체 -->
   <script src="https://cdn.tailwindcss.com/3.4.16"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-  <script src="calc.js"></script>
+  <!-- calc.js 수정 시 v 값 올림 — Pages 캐시(10분) 때문에 새 index.html + 예전 calc.js 조합이 생기는 것 방지 -->
+  <!-- ponytail: 수동 버전 관리. 파일이 늘면 빌드 단계에서 해시 붙이는 방식으로 -->
+  <script src="calc.js?v=2"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+KR:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
