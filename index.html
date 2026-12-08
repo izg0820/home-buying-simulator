@@ -10,7 +10,7 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <!-- calc.js 수정 시 v 값 올림 — Pages 캐시(10분) 때문에 새 index.html + 예전 calc.js 조합이 생기는 것 방지 -->
   <!-- ponytail: 수동 버전 관리. 파일이 늘면 빌드 단계에서 해시 붙이는 방식으로 -->
-  <script src="calc.js?v=5"></script>
+  <script src="calc.js?v=8"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+KR:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -119,8 +119,8 @@
 
       <div class="bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 text-white rounded-2xl p-4 sm:p-5 shadow-md">
         <div class="flex items-center justify-between">
-          <span class="text-xs font-semibold text-indigo-200">③ 최종 필요 현금</span>
-          <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300">자기자본</span>
+          <span class="text-xs font-semibold text-indigo-200">③ 필요 현금</span>
+          <span id="topCashBadge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300">-</span>
         </div>
         <div id="topNetCashDisplay" class="text-xl sm:text-2xl font-extrabold text-emerald-400 mt-1.5">-</div>
         <div id="topNetCashSub" class="text-[11px] text-slate-300 mt-1">-</div>
@@ -150,10 +150,10 @@
             </h2>
             <span class="text-xs text-slate-500">무주택 · 생애최초 구입 기준</span>
           </div>
-          <p class="text-xs text-slate-500 mb-4">이 조건으로 받을 수 있는 대출 상품·금리·한도를 먼저 판정합니다.</p>
+          <p class="text-xs text-slate-500 mb-4">이 조건으로 받을 수 있는 대출과, 가진 현금으로 집을 살 수 있는지 판정합니다.</p>
 
           <div class="bg-slate-50 rounded-xl p-4 border border-slate-200/70 space-y-3">
-            <div class="grid grid-cols-2 gap-3">
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
               <div>
                 <label for="salary1Input" class="text-xs font-semibold text-slate-700">본인 세전 연소득</label>
                 <div class="flex items-center gap-1.5 mt-1">
@@ -167,6 +167,14 @@
                 <div class="flex items-center gap-1.5 mt-1">
                   <input id="salary2Input" type="number" min="0" max="30000" step="100" value="3500"
                     class="w-full text-right text-sm font-bold text-slate-900 bg-white border border-slate-200 rounded-lg px-2 py-1.5 focus:outline-none focus:border-indigo-500" />
+                  <span class="text-xs font-semibold text-slate-600 shrink-0">만 원</span>
+                </div>
+              </div>
+              <div class="col-span-2 sm:col-span-1">
+                <label for="cashInput" class="text-xs font-semibold text-emerald-800">주택 구입에 쓸 현금</label>
+                <div class="flex items-center gap-1.5 mt-1">
+                  <input id="cashInput" type="number" min="0" max="200000" step="500" value="10000"
+                    class="w-full text-right text-sm font-bold text-emerald-800 bg-white border border-emerald-300 rounded-lg px-2 py-1.5 focus:outline-none focus:border-emerald-500" />
                   <span class="text-xs font-semibold text-slate-600 shrink-0">만 원</span>
                 </div>
               </div>
@@ -214,11 +222,20 @@
                 <label for="regionSelect" class="text-xs font-semibold text-slate-700">주택 소재지</label>
                 <select id="regionSelect"
                   class="w-full mt-1 text-sm font-bold text-slate-900 bg-white border border-slate-200 rounded-lg px-2 py-1.5 focus:outline-none focus:border-indigo-500">
-                  <option value="seoul">서울 (전역 규제지역)</option>
-                  <option value="regulated">경기 규제지역 (과천·광명·성남·수원 등 15곳)</option>
-                  <option value="capital">그 외 수도권 (인천·경기)</option>
-                  <option value="other">수도권 밖</option>
+                  <optgroup label="수도권">
+                    <option value="seoul">서울 (전역 규제지역)</option>
+                    <option value="regulated">경기 규제지역 15곳 (과천·광명·성남·하남·구리·수원·안양·용인·동탄 등)</option>
+                    <option value="capital">인천·경기 과밀억제권역, 김포·용인·화성 (고양·부천·의정부·시흥·인천 대부분 등)</option>
+                    <option value="capitalMid">안산·광주·파주·이천·평택, 인천 송도·청라·영종·검단</option>
+                    <option value="capitalOuter">그 밖 경기 (오산·양주·포천·안성·여주 등), 인천 강화·옹진</option>
+                  </optgroup>
+                  <optgroup label="수도권 밖">
+                    <option value="sejong">세종</option>
+                    <option value="metro">광역시 (부산·대구·광주·대전·울산, 군 지역 제외)</option>
+                    <option value="other">그 밖 지역</option>
+                  </optgroup>
                 </select>
+                <p id="regionHintText" class="text-[11px] text-slate-500 mt-1 break-keep"></p>
               </div>
               <div>
                 <label for="subscriptionSelect" class="text-xs font-semibold text-slate-700">청약저축 가입 (부부 중 긴 쪽)</label>
@@ -239,10 +256,11 @@
               </label>
               <label class="inline-flex items-center gap-2 cursor-pointer select-none">
                 <input id="chkNewborn" type="checkbox" class="w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500 border-slate-300 cursor-pointer" />
-                <span class="font-medium text-slate-700">2년 내 출산·입양 (2023년 이후 출생)</span>
+                <span class="font-medium text-slate-700">최근 2년 내 출산·입양 (아이가 이미 태어난 경우)</span>
               </label>
             </div>
             <p class="text-[10px] text-slate-400 leading-relaxed">
+              주택 구입에 쓸 현금은 예금 등 계약금·잔금·부대비용에 바로 쓸 수 있는 돈이며, 이 돈을 먼저 쓰고 모자란 만큼 대출을 받는 것으로 계산합니다.
               연소득은 원천징수 기준 세전 금액. 순자산은 부부 자산 합계 − 부채(기금 대출 심사 기준).
               다른 대출 월 상환은 학자금·자동차 할부 등 기존 대출 원리금이며 DTI·DSR 심사에 들어갑니다.
               자녀 수에는 신생아도 포함합니다.
@@ -341,6 +359,26 @@
             </h2>
           </div>
 
+          <!-- 용어 풀이 -->
+          <details class="mb-4 rounded-xl border border-slate-200 bg-slate-50/70 text-xs">
+            <summary class="cursor-pointer select-none px-3.5 py-2.5 font-semibold text-slate-700">용어 풀이 — LTV·DTI·DSR·방공제·기금 대출이 뭔가요?</summary>
+            <dl class="px-3.5 pb-3.5 space-y-2 text-slate-600 leading-relaxed">
+              <div><dt class="font-bold text-slate-800">LTV (담보인정비율)</dt><dd>집값의 몇 %까지 빌려주는지. 생애최초 구입은 수도권·규제지역 70%, 그 밖은 80%.</dd></div>
+              <div><dt class="font-bold text-slate-800">DTI (총부채상환비율)</dt><dd>1년 동안 갚는 주담대 원리금과 다른 대출 이자가 연소득에서 차지하는 비율. 디딤돌·보금자리론은 60%까지.</dd></div>
+              <div><dt class="font-bold text-slate-800">DSR (총부채원리금상환비율)</dt><dd>1년 동안 갚는 모든 대출 원리금이 연소득에서 차지하는 비율. 은행 주담대·신용대출은 40%까지. 디딤돌·보금자리론은 이 제한을 받지 않지만, 그 뒤 신용대출을 받을 때는 그 상환액도 계산에 들어갑니다.</dd></div>
+              <div><dt class="font-bold text-slate-800">스트레스 DSR</dt><dd>나중에 금리가 오를 수 있다고 보고 한도를 심사할 때만 금리를 더 높게 잡는 것. 실제로 내는 이자는 그대로이고, 변동금리일수록 많이 더합니다.</dd></div>
+              <div><dt class="font-bold text-slate-800">방공제</dt><dd>집에 세입자가 들면 법이 보증금 일부(최우선변제금)를 은행보다 먼저 지켜 주기 때문에, 그만큼을 대출 한도에서 미리 빼는 것. 아파트는 방 1개 몫으로 서울 5,500만, 과밀억제권역·세종·용인·화성·김포 4,800만, 광역시·안산·광주·파주·이천·평택 2,800만, 그 밖 2,500만입니다. 시중은행과 수도권 디딤돌은 빼고, 보금자리론 아파트는 빼지 않습니다.</dd></div>
+              <div><dt class="font-bold text-slate-800">MCI · MCG (모기지보험·보증)</dt><dd>방공제만큼을 보험·보증으로 대신해 한도를 줄이지 않는 상품. 지금은 받아 주는 은행이 드물고, 수도권 아파트 디딤돌은 쓸 수 없습니다.</dd></div>
+              <div><dt class="font-bold text-slate-800">기금 대출 (디딤돌·신생아 특례)</dt><dd>정부 주택도시기금으로 빌려주는 저금리 구입자금. 소득·순자산·집값 제한이 있습니다.</dd></div>
+              <div><dt class="font-bold text-slate-800">보금자리론</dt><dd>한국주택금융공사의 고정금리 정책 주담대. 디딤돌보다 금리는 높지만 소득·집값 기준이 넓고 순자산은 보지 않습니다.</dd></div>
+              <div><dt class="font-bold text-slate-800">시중은행 주담대</dt><dd>은행 자체 상품. 소득·집값 자격 제한은 없고 DSR 40%로 한도를 정합니다.</dd></div>
+              <div><dt class="font-bold text-slate-800">신용대출</dt><dd>담보 없이 소득·신용으로 한 사람씩 받는 대출. 한 사람당 연소득까지(모든 금융사 합산), 대형 은행은 최대 1억이고, DSR 40% 안에서만 나옵니다.</dd></div>
+              <div><dt class="font-bold text-slate-800">1순위·2순위</dt><dd>한 집에 대출을 두 개 받을 때 집을 팔면 먼저 돌려받는 순서. 디딤돌과 보금자리를 섞으면 디딤돌이 1순위입니다.</dd></div>
+              <div><dt class="font-bold text-slate-800">원리금균등 · 체증식</dt><dd>매달 같은 금액을 갚는 방식과, 처음엔 적게 내고 매달 조금씩 늘려 가는 방식. 체증식은 만 40세 미만만 되고, 디딤돌은 근로소득자·순수 고정금리만 됩니다.</dd></div>
+              <div><dt class="font-bold text-slate-800">변동 · 혼합형 · 주기형 · 고정</dt><dd>금리가 바뀌는 방식. 혼합형은 처음 몇 년 고정 뒤 변동, 주기형은 정해진 주기(예: 5년)마다 금리를 다시 정합니다.</dd></div>
+            </dl>
+          </details>
+
           <!-- 추천 (JS 렌더링) -->
           <div id="recommendBox" class="mb-4 rounded-xl border p-4"></div>
 
@@ -398,7 +436,7 @@
                 <span id="bankRateDisplay" class="font-bold text-indigo-700">-</span>
               </div>
               <input id="bankRateRange" type="range" min="3.0" max="7.0" step="0.05" value="5.0" class="w-full" />
-              <p class="text-[11px] text-slate-500 mt-1">은행·신용점수마다 다릅니다(2026.10 은행 주담대 신규 평균 연 4.98%, 보도 기준). 시중은행 주담대와 신생아 특례 종료 후 금리(연소득 8,500만 초과) 계산에 씁니다.</p>
+              <p class="text-[11px] text-slate-500 mt-1">은행·신용점수마다 다릅니다(2026.10 은행 주담대 신규 평균 연 4.98%, 보도 기준). 시중은행 주담대 계산에 씁니다.</p>
               <div class="flex flex-wrap items-center justify-between gap-2 mt-2.5">
                 <label for="bankRateTypeSelect" class="text-xs font-bold text-slate-700">시중은행 금리 유형</label>
                 <select id="bankRateTypeSelect"
@@ -409,20 +447,20 @@
                   <option value="fixed">순수 고정형</option>
                 </select>
               </div>
-              <p class="text-[11px] text-slate-500 mt-1.5">한도 심사(DSR) 때만 스트레스 금리가 붙습니다. 변동형이 가장 많이 붙고(수도권·규제지역 +3.0%p, 수도권 밖 +0.75%p) 고정 기간이 길수록 덜 붙습니다.</p>
+              <p class="text-[11px] text-slate-500 mt-1.5">한도 심사(DSR) 때만 스트레스 금리가 붙습니다. 변동형이 가장 많이 붙고(수도권·규제지역 +3.0%p, 수도권 밖 +0.75%p — 2026년 말까지) 고정 기간이 길수록 덜 붙습니다.</p>
             </div>
           </div>
 
-          <!-- 신용대출 -->
+          <!-- 신용대출 — 주담대로도 모자란 만큼 자동 -->
           <div class="bg-indigo-50/50 rounded-xl p-4 border border-indigo-100 space-y-3">
             <div class="flex flex-wrap items-center justify-between gap-1">
               <div>
-                <span class="text-sm font-bold text-slate-900">신용대출 (선택)</span>
-                <p class="text-[11px] text-slate-500">5년 원리금균등 상환 가정 · 주담대를 포함한 DSR 40%와 연소득 안에서만 나옵니다</p>
+                <span class="text-sm font-bold text-slate-900">신용대출 (모자랄 때 자동)</span>
+                <p class="text-[11px] text-slate-500">현금과 주담대로도 모자란 만큼만 넣습니다 · 상환은 5년 원리금균등 가정</p>
               </div>
               <span id="creditDisplay" class="text-base font-extrabold text-indigo-700">-</span>
             </div>
-            <input id="creditRange" type="range" min="0" max="5000" step="100" value="2000" class="w-full" />
+            <p id="creditLimitText" class="text-[11px] font-semibold text-slate-600"></p>
             <div class="flex items-center justify-between pt-1">
               <span class="text-xs text-slate-600">신용대출 예상 금리</span>
               <div class="flex items-center gap-2">
@@ -430,7 +468,7 @@
                 <span id="creditRateDisplay" class="text-xs font-bold text-slate-800 w-11 text-right">-</span>
               </div>
             </div>
-            <p id="creditLimitText" class="text-[11px] font-semibold text-slate-600"></p>
+            <p class="text-[10px] text-slate-400 leading-relaxed">신용대출은 한 사람씩 받습니다. 각자 연소득까지(이미 있는 신용대출·카드론 포함), 최대 1억, 각자 DSR 40% 안에서만 나옵니다. DSR은 원금을 5년에 나눠 갚는다고 보고 이자를 더해 계산하고, 주담대와 다른 대출은 주담대 명의자(1인 소득 기준 신청이 아니면 본인) 부채로 봅니다. 규제지역에서는 신용대출이 1억을 넘으면 1년 동안 집을 살 수 없습니다(사면 회수).</p>
           </div>
         </section>
 
@@ -494,7 +532,7 @@
           </div>
 
           <div class="mt-3">
-            <p class="text-xs text-slate-300">실제 준비해야 할 자기자본 (현금)</p>
+            <p id="fundingHeadline" class="text-xs text-slate-300">-</p>
             <div class="flex items-baseline gap-2 mt-1">
               <span id="netCashDisplay" class="text-3xl sm:text-4xl font-extrabold text-emerald-400 tracking-tight">-</span>
             </div>
@@ -503,13 +541,19 @@
 
           <div class="mt-4">
             <div class="w-full h-3 bg-slate-800 rounded-full overflow-hidden flex">
+              <div id="barCash" class="bg-emerald-400 h-full transition-all duration-300" style="width: 0%"></div>
               <div id="barMortgage" class="bg-indigo-500 h-full transition-all duration-300" style="width: 0%"></div>
               <div id="barCredit" class="bg-amber-400 h-full transition-all duration-300" style="width: 0%"></div>
-              <div id="barCash" class="bg-emerald-400 h-full transition-all duration-300" style="width: 0%"></div>
+              <div id="barShortfall" class="bg-rose-500 h-full transition-all duration-300" style="width: 0%"></div>
             </div>
-            <div class="grid grid-cols-3 gap-2 mt-3 text-xs">
+            <div class="grid grid-cols-2 gap-2 mt-3 text-xs">
               <div class="bg-white/5 rounded-xl p-2.5">
-                <div class="flex items-center gap-1.5 text-slate-300"><span class="w-2 h-2 rounded-full bg-indigo-400"></span>주담대 합계</div>
+                <div class="flex items-center gap-1.5 text-slate-300"><span class="w-2 h-2 rounded-full bg-emerald-400"></span>현금</div>
+                <div id="cashUsedDisplay" class="font-bold text-white mt-0.5">-</div>
+                <div id="cashUsedSub" class="text-[10px] text-slate-400 mt-0.5">-</div>
+              </div>
+              <div class="bg-white/5 rounded-xl p-2.5">
+                <div class="flex items-center gap-1.5 text-slate-300"><span class="w-2 h-2 rounded-full bg-indigo-400"></span>주담대</div>
                 <div id="mortgageTotalDisplay" class="font-bold text-white mt-0.5">-</div>
                 <div id="mortgageSplitDisplay" class="text-[10px] text-slate-400 mt-0.5">-</div>
               </div>
@@ -519,7 +563,7 @@
                 <div class="text-[10px] text-slate-400 mt-0.5">5년 원리금균등</div>
               </div>
               <div class="bg-white/5 rounded-xl p-2.5">
-                <div class="flex items-center gap-1.5 text-slate-300"><span class="w-2 h-2 rounded-full bg-emerald-400"></span>총 필요자금</div>
+                <div class="flex items-center gap-1.5 text-slate-300"><span class="w-2 h-2 rounded-full border border-slate-400"></span>총 소요자금</div>
                 <div id="totalCostDisplay" class="font-bold text-white mt-0.5">-</div>
                 <div class="text-[10px] text-slate-400 mt-0.5">매수+부대+가전+수리</div>
               </div>
@@ -631,14 +675,16 @@
       <ul class="list-disc pl-4 space-y-0.5">
         <li>정책 기준: <span id="policyAsOfText">2026.12</span>. 주택도시기금 상품 안내·공지, 한국주택금융공사 보도자료·FAQ, 금융위원회 보도자료를 2026.12.8에 확인했습니다. 신청 전에 기금e든든과 한국주택금융공사 공고로 다시 확인하세요.</li>
         <li>전제: 부부 모두 무주택인 생애최초 구입, 전용 85㎡ 이하 아파트, 매매가 = 담보평가액.</li>
-        <li>디딤돌: 소득구간·만기별 금리표(2025.3.24 시행), 우대금리 상한, 순자산 5.11억, 수도권 아파트 방공제(서울 5,500만·그 외 수도권 4,800만 근사)를 반영합니다. 신혼은 신혼부부전용 구입자금으로 계산합니다.</li>
+        <li>디딤돌: 소득구간·만기별 금리표(2025.3.24 시행), 우대금리 상한, 순자산 5.11억, 수도권 아파트 방공제(지역별 2,500만~5,500만, 집값의 절반까지)를 반영합니다. 수도권 밖과 연소득 4천 이하·3억 이하 주택은 모기지신용보증(MCG)으로 방공제 없이 계산합니다. 신혼은 신혼부부전용 구입자금으로 계산합니다.</li>
         <li>보금자리론: 2026.12 아낌e 고정금리, 규제지역 +0.2%p(언론 보도 기준), 신혼 1인 소득 특례(2026.10.19)를 반영합니다. 디딤돌과 함께 받으면 디딤돌 1순위·보금자리 2순위로 남은 LTV·DTI만큼 계산합니다.</li>
-        <li>신생아 특례: 특례금리 5년이 끝나면 금리가 오르는 것(연소득 8,500만 초과는 시중은행 금리 연동)을 상환액에 반영합니다.</li>
-        <li>시중은행 주담대: DSR 40%를 스트레스 금리(변동형 수도권·규제지역 +3.0%p, 수도권 밖 +0.75%p, 혼합형·주기형은 고정 기간 비중만큼 줄여 적용)로 심사하고, 최대 6억·수도권 만기 30년 이내로 계산합니다. 금리는 직접 입력한 값이고 은행별 심사 기준은 반영하지 않습니다.</li>
-        <li>신용대출: 주담대 원리금(정책대출 포함)을 더한 DSR 40%와 연소득 안에서만 계산합니다. 5년 원리금균등 상환을 가정합니다.</li>
+        <li>신생아 특례: 특례금리 5년이 끝나면 금리가 오르는 것(연소득 8,500만 이하 +0.75%p, 초과는 접수한 달의 고시 금리 — 2026.12 접수분 4.86%)을 상환액에 반영합니다. 6억 초과 주택은 방공제를 뺍니다.</li>
+        <li>시중은행 주담대: DSR 40%를 스트레스 금리(변동형 수도권·규제지역 +3.0%p, 수도권 밖 +0.75%p, 혼합형·주기형은 고정 기간 비중만큼 줄여 적용)로 심사하고, 최대 6억·수도권 만기 30년 이내로 계산합니다. 모기지보험(MCI)을 받아 주는 은행이 드물어 방공제를 한도와 6억 상한에서 모두 뺍니다(보수적). 금리는 직접 입력한 값이고 KB국민은행 3억 상한 같은 은행별 기준은 반영하지 않습니다. 수도권 밖 +0.75%p는 2026.12.31까지라 2027년에는 바뀔 수 있습니다.</li>
+        <li>자금 계획: 주택 구입에 쓸 현금을 먼저 쓰고, 모자란 만큼 주담대(한도 안)를 받고, 그래도 모자라면 신용대출로 채웁니다. 추천은 이렇게 살 수 있는 상품 중 첫해 이자(신용대출 포함)가 가장 적은 것이고, 어느 상품도 안 되면 부족분이 가장 작은 상품과 살 수 있는 최고 매매가를 보여 줍니다.</li>
+        <li>신용대출: 부부가 각자 받는 것으로 보고, 각자 연소득 이내(연소득 3,500만 이하는 이 규제 예외지만 연소득까지로 계산)·1인 1억·각자 DSR 40% 안에서만 계산합니다. DSR은 일시상환 신용대출 기준(원금 ÷ 5년 + 이자)으로, 주담대 원리금(정책대출 포함)과 다른 대출은 주담대 명의자 부채로 봅니다. 이미 있는 신용대출·카드론 잔액은 입력이 없어 빼지 않으니 직접 빼서 보세요. 상환은 5년 원리금균등을 가정합니다.</li>
+        <li>2027.1.1부터 DSR 소득은 최근 소득이 20% 넘게 올랐으면 2년 평균, 30% 넘게 올랐으면 3년 평균으로 계산합니다. 최근 연봉이 크게 올랐다면 은행·신용대출 한도가 이 계산보다 작을 수 있습니다.</li>
         <li>DTI의 다른 대출은 실제 심사(이자만)와 달리 원리금 전체로 계산해 보수적입니다. 1인 소득 특례에서도 다른 대출은 모두 명의자 부채로 봅니다.</li>
         <li>세후 실수령은 4대보험과 근로소득세를 본인 1인 공제 기준으로 추정한 값이라 실제와 다를 수 있습니다.</li>
-        <li>체증식 상환은 원금 상환액이 매년 (금리 + 2%p)씩 늘어나는 근사 모델(30·40년만)이고, 등기비(채권 할인·법무사 보수)도 근사치입니다.</li>
+        <li>체증식은 월 상환액이 매달 같은 금액씩 늘어나는 방식으로, 늘어나는 폭은 한국주택금융공사가 공개한 예시 1건(3억·4.6%·40년)에 맞춘 근사치입니다. 체증식의 DTI는 첫 10년(만기 10년이면 5년) 평균 상환액으로 심사합니다. 등기비(채권 할인·법무사 보수)도 근사치입니다.</li>
       </ul>
     </footer>
   </main>
@@ -697,7 +743,7 @@
       subscription: 0,          // 청약저축 가입 연수 구간 0 | 5 | 10 | 15
       bankRate: 5.0,            // 2026.10 예금은행 주담대 신규취급 평균 4.98% [기사]
       bankRateType: 'periodic', // 'variable' | 'mixed' | 'periodic' | 'fixed'
-      credit: 2000,
+      cash: 10000,              // 주택 구입에 쓸 현금 — 신용대출은 이걸로 모자랄 때 자동
       creditRate: 6.4,          // 2026.10 일반신용대출 평균 6.43% [기사]
       salary1: 4500,
       salary2: 3500,
@@ -707,7 +753,7 @@
       debtMonthly: 0,
       newlywed: true,
       newborn: false,
-      region: 'seoul'           // 'seoul' | 'regulated'(경기 규제지역) | 'capital' | 'other'
+      region: 'seoul'           // POLICY.regions 키 — 방공제 구간·수도권·규제지역 여부
     };
 
     /**
@@ -831,7 +877,7 @@
       $('interiorInput').value = state.interior;
       $('bankRateRange').value = state.bankRate;
       $('bankRateTypeSelect').value = state.bankRateType;
-      $('creditRange').value = state.credit;
+      $('cashInput').value = state.cash;
       $('creditRateRange').value = state.creditRate;
       $('salary1Input').value = state.salary1;
       $('salary2Input').value = state.salary2;
@@ -887,48 +933,137 @@
       return part.key === 'bogeum' ? '보금자리' : product.label.split(' + ')[0];
     }
 
-    // 추천 상자 갱신
+    // 자금 계획의 첫해 월 상환액 (주담대 원리금균등 + 신용대출)
+    function planMonthly(plan) {
+      return plan.parts.reduce((sum, p) => sum + calcMonthlyPayment(p.principal, p.rate, p.term * 12), 0)
+        + calcMonthlyPayment(plan.credit.used, state.creditRate, POLICY.credit.months);
+    }
+
+    // 사람별 신용대출 사용액 문구
+    function creditPeopleText(people) {
+      return people.filter(p => p.used > 0).map(p => `${borrowerName(p.key)} ${formatManwon(p.used, false)}`).join(' + ');
+    }
+
+    // 사람별 신용대출 한도 문구 — 무엇이 한도를 정했는지 함께
+    function creditLimitText(people) {
+      return people
+        .map(p => (p.max > 0
+          ? `${borrowerName(p.key)} ${formatManwon(p.max, false)}(${p.binding.includes('DSR') ? 'DSR 여력' : p.binding.includes('1억') ? '1억 상한' : '연소득'})`
+          : `${borrowerName(p.key)} 불가(주담대·다른 대출 상환액으로 DSR 여력 없음)`))
+        .join(' · ');
+    }
+
+    // 추천 상자 갱신 — 가진 현금으로 살 수 있는지 먼저, 그다음 상품
     function renderRecommendation(m) {
       const box = $('recommendBox');
-      const { products, recommended, alternative } = m.loans;
+      const { recommended, alternative, cheaper, isFeasible } = m.advice;
+      const products = m.loans.products;
       box.textContent = '';
+
+      if (m.need <= 0) {
+        box.className = 'mb-4 rounded-xl border p-4 bg-emerald-50/70 border-emerald-200';
+        el(box, 'p', 'text-sm font-bold text-emerald-900', '가진 현금으로 전부 낼 수 있어 대출이 필요 없습니다');
+        el(box, 'p', 'text-[11px] text-emerald-800 mt-1',
+          `총 소요 ${formatManwon(m.totalCost, false)} · 주택 구입에 쓸 현금 ${formatManwon(state.cash, false)}`);
+        renderAffordable(box, m, 'border-emerald-200/70 text-slate-700');
+        return;
+      }
+      if (m.advice.creditOnly) {
+        const plan = m.advice.creditOnly;
+        box.className = 'mb-4 rounded-xl border p-4 bg-emerald-50/70 border-emerald-200';
+        el(box, 'p', 'text-sm font-bold text-emerald-900',
+          `주담대 없이 현금 + 신용대출 ${formatManwon(plan.credit.used, false)}으로 살 수 있습니다`);
+        el(box, 'p', 'text-[11px] text-emerald-800 mt-1',
+          `받을 수 있는 주택담보대출은 없지만(아래 상품별 사유) 모자란 ${formatManwon(plan.credit.used, false)}은 신용대출(${creditPeopleText(plan.credit.people)}, 첫해 월 ${won(planMonthly(plan))} 원)로 채울 수 있습니다.`);
+        renderAffordable(box, m, 'border-emerald-200/70 text-slate-700');
+        return;
+      }
       if (!recommended) {
         box.className = 'mb-4 rounded-xl border p-4 bg-rose-50 border-rose-200 text-rose-800';
         el(box, 'p', 'text-sm font-bold', '지금 조건으로 받을 수 있는 주택담보대출이 없습니다');
         el(box, 'p', 'text-[11px] mt-1', '소득이 없거나 다른 대출 상환액이 커서 DTI·DSR 여력이 없습니다. 아래 상품별 사유를 확인하세요.');
+        renderAffordable(box, m, 'border-rose-200');
         return;
       }
 
       const rec = products[recommended];
-      box.className = 'mb-4 rounded-xl border p-4 bg-emerald-50/70 border-emerald-200';
-      const head = el(box, 'div', 'flex flex-wrap items-center gap-2');
-      el(head, 'span', 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-600 text-white', '추천');
-      el(head, 'span', 'text-sm sm:text-base font-extrabold text-slate-900', rec.label);
-      el(box, 'p', 'text-sm font-bold text-emerald-900 mt-1.5',
-        `${rateText(rec.rate)} · 최대 ${formatManwon(rec.principal)} · 첫해 월 ${won(firstMonthly(rec))} 원 (${termText(rec)})`);
-      el(box, 'p', 'text-[11px] text-emerald-800 mt-1',
-        `자격이 되는 상품 중 금리가 가장 낮습니다. 한도는 ${rec.binding} 기준입니다.`);
-
-      if (alternative) {
-        const alt = products[alternative];
-        el(box, 'p', 'text-[11px] text-slate-700 mt-1.5 pt-1.5 border-t border-emerald-200/70',
-          `현금이 부족하면 ${alt.label}: 대출 +${formatManwon(alt.principal - rec.principal, false)}, ${rateText(alt.rate)}, 첫해 월 ${won(firstMonthly(alt))} 원`);
+      const plan = m.plans[recommended];
+      const creditPart = plan.credit.used > 0 ? ` + 신용대출 ${formatManwon(plan.credit.used, false)}` : '';
+      if (isFeasible) {
+        box.className = 'mb-4 rounded-xl border p-4 bg-emerald-50/70 border-emerald-200';
+        const head = el(box, 'div', 'flex flex-wrap items-center gap-2');
+        el(head, 'span', 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-600 text-white', '추천');
+        el(head, 'span', 'text-sm sm:text-base font-extrabold text-slate-900', rec.label);
+        el(box, 'p', 'text-sm font-bold text-emerald-900 mt-1.5',
+          `주담대 ${formatManwon(plan.mortgage, false)} ${rateText(plan.rate)}${creditPart} · 첫해 월 ${won(planMonthly(plan))} 원`);
+        el(box, 'p', 'text-[11px] text-emerald-800 mt-1',
+          `가진 현금 ${formatManwon(state.cash, false)}으로 살 수 있는 상품 중 첫해 이자가 가장 적습니다.`);
+        if (plan.credit.used > 0) {
+          el(box, 'p', 'text-[11px] text-emerald-800',
+            `주담대로 모자란 ${formatManwon(plan.credit.used, false)}은 신용대출(${creditPeopleText(plan.credit.people)})로 채웁니다.`);
+        }
+        const notes = el(box, 'div', 'mt-1.5 pt-1.5 border-t border-emerald-200/70 space-y-0.5 text-[11px] text-slate-700');
+        if (cheaper) {
+          el(notes, 'p', '',
+            `금리가 더 낮은 ${products[cheaper].label}: ${rateText(products[cheaper].rate)}이지만 한도가 작아 현금이 ${formatManwon(m.plans[cheaper].shortfall, false)} 모자랍니다.`);
+        }
+        if (alternative) {
+          const altPlan = m.plans[alternative];
+          el(notes, 'p', '',
+            `신용대출 없이 사려면 ${products[alternative].label}: 주담대 ${formatManwon(altPlan.mortgage, false)} ${rateText(altPlan.rate)}, 첫해 월 ${won(planMonthly(altPlan))} 원`);
+        }
+        if (notes.childElementCount === 0) notes.remove();
+        renderAffordable(box, m, 'border-emerald-200/70 text-slate-700');
+      } else {
+        box.className = 'mb-4 rounded-xl border p-4 bg-rose-50 border-rose-200';
+        el(box, 'p', 'text-sm font-extrabold text-rose-800',
+          `가진 현금 ${formatManwon(state.cash, false)}으로는 ${formatManwon(plan.shortfall, false)} 모자랍니다`);
+        el(box, 'p', 'text-[11px] text-rose-800 mt-1',
+          `대출을 가장 많이 받는 조합도 모자랍니다 — ${rec.label} 주담대 ${formatManwon(plan.mortgage, false)}${creditPart}`);
+        if (plan.credit.people.length > 0) {
+          el(box, 'p', 'text-[11px] text-rose-700 mt-0.5',
+            `신용대출은 한 사람당 연소득까지(최대 1억), DSR 40% 안에서만 나옵니다 — ${creditLimitText(plan.credit.people)}`);
+        }
+        renderAffordable(box, m, 'border-rose-200 text-rose-900');
       }
+
       if (state.loanType !== recommended) {
-        const btn = el(box, 'button', 'mt-2.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 text-white hover:bg-emerald-700 transition', '추천 상품으로 계산');
+        const btn = el(box, 'button',
+          `mt-2.5 px-3 py-1.5 rounded-lg text-xs font-bold text-white transition ${isFeasible ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-slate-700 hover:bg-slate-800'}`,
+          isFeasible ? '추천 상품으로 계산' : '이 상품으로 계산');
         btn.type = 'button';
         btn.dataset.applyLoan = recommended;
       }
     }
 
+    // 살 수 있는 최고 매매가 안내 — 지금 가격으로 안 되면 그 가격으로 바꾸는 버튼
+    function renderAffordable(box, m, tone) {
+      const price = m.affordablePrice;
+      const row = el(box, 'div', `mt-2 pt-2 border-t text-[11px] flex flex-wrap items-center gap-x-2 gap-y-1 ${tone}`);
+      if (price === null) {
+        el(row, 'span', 'font-semibold', `지금 조건으로는 매매가 ${formatManwon(PRICE_RANGE.min, false)}짜리 집도 어렵습니다.`);
+        return;
+      }
+      if (m.advice.isFeasible) {
+        const top = Math.max(price, state.price);
+        el(row, 'span', '', `지금 조건 그대로면 매매가 ${formatManwon(top, false)}${top >= PRICE_RANGE.max ? ' 이상' : ''}까지 살 수 있습니다.`);
+        return;
+      }
+      el(row, 'span', 'font-semibold', `매매가를 ${formatManwon(price, false)} 이하로 낮추면 살 수 있습니다.`);
+      const btn = el(row, 'button', 'px-2.5 py-1 rounded-lg text-[11px] font-bold bg-white border border-current hover:bg-slate-50 transition', '이 가격으로 계산');
+      btn.type = 'button';
+      btn.dataset.applyPrice = String(price);
+    }
+
     // 상품 비교 카드 갱신
     function renderProductList(m) {
       const list = $('productList');
+      const { recommended, isFeasible } = m.advice;
       list.textContent = '';
       LOAN_ORDER.forEach(type => {
         const p = m.loans.products[type];
+        const plan = m.plans[type];
         const isSelected = state.loanType === type;
-        const isUsable = p.eligible && p.principal > 0;
         const card = el(list, 'button', `text-left p-3 rounded-xl border transition ${
           isSelected ? 'border-indigo-500 ring-2 ring-indigo-200 bg-indigo-50/60' : 'border-slate-200 bg-white hover:bg-slate-50'
         }`);
@@ -936,21 +1071,28 @@
         card.dataset.loanType = type;
 
         const head = el(card, 'div', 'flex items-center justify-between gap-2');
-        el(head, 'span', `text-sm font-bold ${isUsable ? 'text-slate-900' : 'text-slate-500'}`, p.label);
-        if (m.loans.recommended === type) {
-          el(head, 'span', 'shrink-0 text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-600 text-white', '추천');
-        } else if (!isUsable) {
+        el(head, 'span', `text-sm font-bold ${plan ? 'text-slate-900' : 'text-slate-500'}`, p.label);
+        if (recommended === type && m.need > 0) {
+          el(head, 'span', `shrink-0 text-[10px] font-bold px-2 py-0.5 rounded-full ${isFeasible ? 'bg-emerald-600 text-white' : 'bg-amber-100 text-amber-800'}`,
+            isFeasible ? '추천' : '가장 근접');
+        } else if (!plan) {
           el(head, 'span', 'shrink-0 text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-500', '대상 아님');
         }
 
-        if (!isUsable) {
+        if (!plan) {
           el(card, 'p', 'text-[11px] text-rose-700 mt-1', p.reasons.slice(0, 2).join(' · ') || '한도 0원 — DTI·DSR 여력 없음');
           return;
         }
-        el(card, 'p', 'text-base font-extrabold text-slate-900 mt-1', formatManwon(p.principal));
+        el(card, 'p', 'text-base font-extrabold text-slate-900 mt-1', `최대 ${formatManwon(p.principal)}`);
         el(card, 'p', 'text-[11px] text-slate-600',
           `${rateText(p.rate)}${p.parts.length > 1 ? '(가중)' : ''} · 첫해 월 ${won(firstMonthly(p))} · ${termText(p)}`);
         el(card, 'p', 'text-[11px] text-slate-500', `한도 기준 ${p.binding}`);
+        if (m.need > 0) {
+          let funding = '✓ 가진 현금으로 가능';
+          if (!plan.isFeasible) funding = `현금 ${formatManwon(plan.shortfall, false)} 부족 (신용대출까지 받아도)`;
+          else if (plan.credit.used > 0) funding = `✓ 신용대출 ${formatManwon(plan.credit.used, false)} 더하면 가능`;
+          el(card, 'p', `text-[11px] font-semibold mt-0.5 ${plan.isFeasible ? 'text-emerald-700' : 'text-rose-700'}`, funding);
+        }
       });
     }
 
@@ -1033,7 +1175,9 @@
       if (m.parts.length > 1 && new Set(appliedTerms).size > 1) {
         termHint = `적용 만기: ${m.parts.map(p => `${partName(sel, p)} ${p.term}년`).join(' · ')} (기금 대출은 최장 30년)`;
       } else if (m.parts.length > 0 && appliedTerms[0] !== state.term) {
-        termHint = `${sel.label}은(는) ${state.term}년 만기를 쓸 수 없어 ${appliedTerms[0]}년으로 계산합니다.`;
+        termHint = sel.terms.includes(state.term)
+          ? `${partName(sel, m.parts[0])}은(는) 최장 ${appliedTerms[0]}년이라 ${appliedTerms[0]}년으로 계산합니다.`
+          : `${sel.label}은(는) ${state.term}년 만기를 쓸 수 없어 ${appliedTerms[0]}년으로 계산합니다.`;
       }
       $('termHintText').textContent = termHint;
 
@@ -1048,8 +1192,9 @@
         }`;
       });
       let repayHint;
-      if (m.isGraduated) repayHint = '체증식 적용 중: 초기 월 상환액이 낮고 해마다 늘어납니다.';
-      else if (canGraduate) repayHint = '만 40세 미만이라 체증식으로 초기 월 상환액을 낮출 수 있습니다.';
+      const graduateCondition = canGraduate && sel.graduateNote ? ` ${sel.graduateNote}.` : '';
+      if (m.isGraduated) repayHint = `체증식 적용 중: 초기 월 상환액이 낮고 매달 조금씩 늘어납니다. 한도(DTI)는 첫 ${m.maxTerm > 10 ? 10 : 5}년 평균 상환액으로 심사합니다.${graduateCondition}`;
+      else if (canGraduate) repayHint = `만 40세 미만이라 체증식으로 초기 월 상환액을 낮출 수 있습니다.${graduateCondition}`;
       else repayHint = `체증식 불가 — ${sel.graduateNote || '선택한 상품이 대상이 아님'}. 원리금균등으로 계산합니다.`;
       $('repayHintText').textContent = repayHint;
 
@@ -1057,14 +1202,15 @@
       $('fundRateTypeBox').classList.toggle('hidden', !usesDidim);
     }
 
-    // 대출 구성 설명 문구 생성
+    // 대출 구성 설명 문구 생성 — 실제로 빌리는 금액 기준 (혼합은 보금자리부터 줄어 디딤돌만 남을 수 있음)
     function describeLoan(m) {
       const sel = m.selected;
-      if (m.mortgageTotal === 0) return `${sel.label} 대상 아님`;
+      if (!sel.eligible) return `${sel.label} 대상 아님`;
+      if (m.mortgageTotal === 0) return m.need <= 0 ? '현금으로 충당 — 대출 필요 없음' : `${sel.label} 한도 0원`;
       if (m.parts.length > 1) {
         return m.parts.map(p => `${partName(sel, p)} ${formatManwon(p.principal, false)}`).join(' + ');
       }
-      return `${sel.label} ${rateText(sel.rate)}${m.isGraduated ? ' · 체증식' : ''}`;
+      return `${partName(sel, m.parts[0])} ${rateText(m.plan.rate)}${m.isGraduated ? ' · 체증식' : ''}`;
     }
 
     // 소득 대비 비율 바 갱신
@@ -1087,18 +1233,21 @@
       return changes.length > 0 ? `6년 차(${changes.join('·')} 후)` : '6년 차';
     }
 
-    // 신용대출 가능액 안내 갱신
+    // 신용대출 안내 갱신 — 사람별 한도와 실제 사용액
     function renderCreditLimit(m) {
       const node = $('creditLimitText');
-      const { max, used, binding } = m.credit;
-      if (max <= 0) {
-        node.textContent = `지금 조건에서는 신용대출 불가 — ${binding} 여력 없음`;
+      const { max, used, people } = m.credit;
+      if (people.length === 0) {
+        node.textContent = '소득이 없어 신용대출을 받을 수 없습니다';
         node.className = 'text-[11px] font-semibold text-rose-700';
-      } else if (state.credit > used) {
-        node.textContent = `입력 ${formatManwon(state.credit, false)} 중 ${formatManwon(used, false)}까지만 가능 — ${binding} 상한`;
+        return;
+      }
+      const limits = `최대 ${formatManwon(max, false)} — ${creditLimitText(people)}`;
+      if (!m.plan.isFeasible) {
+        node.textContent = `${limits}. 끝까지 받아도 ${formatManwon(m.shortfall, false)} 모자람`;
         node.className = 'text-[11px] font-semibold text-rose-700';
       } else {
-        node.textContent = `최대 ${formatManwon(max, false)}까지 가능 (${binding} 기준)`;
+        node.textContent = used > 0 ? `${limits}. 이 중 ${formatManwon(used, false)} 사용` : `${limits}. 현금과 주담대로 충분해 쓰지 않음`;
         node.className = 'text-[11px] font-semibold text-slate-600';
       }
     }
@@ -1127,6 +1276,8 @@
       const label6 = year6Label(m);
 
       $('priceEokDisplay').textContent = `(${formatManwon(state.price, false)})`;
+      const { ctx } = m.loans;
+      $('regionHintText').textContent = `${ctx.isRegulated ? '규제지역' : ctx.isCapital ? '수도권(비규제)' : '수도권 밖'} · 생애최초 LTV ${ltvPct} · 아파트 방공제 ${formatManwon(ctx.roomDeduction, false)}`;
 
       // 대출 추천·상품 비교·심사 내역·조작부
       renderRecommendation(m);
@@ -1150,7 +1301,7 @@
 
       $('applianceTotalDisplay').textContent = `가전 합계 ${m.applianceTotal.toLocaleString()}만 원`;
       $('bankRateDisplay').textContent = `${state.bankRate.toFixed(2)}%`;
-      $('creditDisplay').textContent = `${creditUsed.toLocaleString()}만 원`;
+      $('creditDisplay').textContent = `${won(creditUsed)} 원`;
       $('creditRateDisplay').textContent = `${state.creditRate.toFixed(1)}%`;
       renderCreditLimit(m);
 
@@ -1161,37 +1312,48 @@
       $('topExtraCostDisplay').textContent = formatManwon(m.extraCostTotal);
       $('topExtraCostSub').textContent =
         `부대 ${cd.totalClosing.toLocaleString()}만 + 가전 ${m.applianceTotal.toLocaleString()}만 + 수리 ${state.interior.toLocaleString()}만`;
-      $('topNetCashDisplay').textContent = m.netCashNeeded <= 0 ? '0원' : formatManwon(m.netCashNeeded);
-      $('topNetCashSub').textContent = `총 소요 − 주담대 − 신용 ${creditUsed.toLocaleString()}만`;
+      // ③ 필요 현금 — 주담대·신용대출을 최대로 받을 때 기준, 가진 현금과 비교
+      const isShort = !m.plan.isFeasible;
+      $('topNetCashDisplay').textContent = m.cashNeeded <= 0 ? '0원' : formatManwon(m.cashNeeded);
+      $('topNetCashDisplay').className = `text-xl sm:text-2xl font-extrabold mt-1.5 ${isShort ? 'text-rose-400' : 'text-emerald-400'}`;
+      $('topCashBadge').textContent = isShort ? '부족' : '가능';
+      $('topCashBadge').className = `text-[10px] font-bold px-2 py-0.5 rounded-full ${isShort ? 'bg-rose-500/20 text-rose-300' : 'bg-emerald-500/20 text-emerald-300'}`;
+      $('topNetCashSub').textContent = isShort
+        ? `${m.selected.label} 최대 대출 기준 · 가진 ${formatManwon(state.cash, false)} → ${formatManwon(m.shortfall, false)} 부족`
+        : `${m.selected.label} 최대 대출 기준 · 가진 ${formatManwon(state.cash, false)}이면 충분`;
       $('topFirstMonthlyDisplay').textContent = `${won(m.monthlyFirstYearTotal)} 원`;
       const afterSub = $('topAfterMonthlySub');
       afterSub.textContent = `${label6}: `;
       el(afterSub, 'strong', 'text-slate-800', `월 ${won(m.monthlyAfter5)} 원`);
       $('topGradBadge').classList.toggle('hidden', !m.isGraduated);
 
-      // 우측 조달 구조
+      // 우측 조달 구조 — 총 소요 = 현금 + 주담대 + 신용대출 (+ 부족분)
+      // 선택 상품 기준 — 추천 상자(가장 나은 상품 기준)와 숫자가 다를 수 있어 상품 이름을 붙임
+      let headline = `${m.selected.label} 기준 · 가진 현금 + 대출로 살 수 있음`;
+      if (isShort) headline = `${m.selected.label} 기준 · 현금과 대출을 다 합쳐도 모자란 돈`;
+      else if (m.need <= 0) headline = '가진 현금으로 전부 낼 수 있음';
+      $('fundingHeadline').textContent = headline;
       const netCashEl = $('netCashDisplay');
-      if (m.netCashNeeded <= 0) {
-        netCashEl.textContent = '0원 (대출로 전액 충당)';
-        netCashEl.className = 'text-2xl sm:text-3xl font-extrabold text-emerald-400 tracking-tight';
-      } else {
-        netCashEl.textContent = formatManwon(m.netCashNeeded);
-        netCashEl.className = 'text-3xl sm:text-4xl font-extrabold text-emerald-400 tracking-tight';
-      }
+      netCashEl.textContent = isShort ? `${formatManwon(m.shortfall)} 부족` : '자금 조달 가능';
+      netCashEl.className = `text-2xl sm:text-3xl font-extrabold tracking-tight ${isShort ? 'text-rose-400' : 'text-emerald-400'}`;
       $('cashFormulaNote').textContent =
-        `총 소요 ${formatManwon(m.totalCost, false)} − 주담대 ${formatManwon(m.mortgageTotal, false)} − 신용 ${formatManwon(creditUsed, false)}`;
+        `총 소요 ${formatManwon(m.totalCost, false)} = 현금 ${formatManwon(m.cashUsed, false)} + 주담대 ${formatManwon(m.mortgageTotal, false)} + 신용 ${formatManwon(creditUsed, false)}${isShort ? ` + 부족 ${formatManwon(m.shortfall, false)}` : ''}`;
       $('ltvBadge').textContent = `LTV 상한 ${ltvPct} · 실제 ${actualLtv}%`;
+      $('cashUsedDisplay').textContent = formatManwon(m.cashUsed, false);
+      let cashSub = '가진 현금 전부';
+      if (state.cash <= 0) cashSub = '가진 현금 없음';
+      else if (m.cashUsed < state.cash) cashSub = `가진 ${formatManwon(state.cash, false)} 중`;
+      $('cashUsedSub').textContent = cashSub;
       $('mortgageTotalDisplay').textContent = formatManwon(m.mortgageTotal, false);
       $('mortgageSplitDisplay').textContent = describeLoan(m);
       $('creditSummaryDisplay').textContent = formatManwon(creditUsed, false);
       $('totalCostDisplay').textContent = formatManwon(m.totalCost, false);
 
-      const denom = Math.max(m.totalCost, m.mortgageTotal + creditUsed);
-      const pctMortgage = (m.mortgageTotal / denom) * 100;
-      const pctCredit = (creditUsed / denom) * 100;
-      $('barMortgage').style.width = `${pctMortgage}%`;
-      $('barCredit').style.width = `${pctCredit}%`;
-      $('barCash').style.width = `${Math.max(0, 100 - pctMortgage - pctCredit)}%`;
+      const share = (v) => `${m.totalCost > 0 ? (Math.max(0, v) / m.totalCost) * 100 : 0}%`;
+      $('barCash').style.width = share(m.cashUsed);
+      $('barMortgage').style.width = share(m.mortgageTotal);
+      $('barCredit').style.width = share(creditUsed);
+      $('barShortfall').style.width = share(m.shortfall);
 
       // 월 상환액
       $('graduatedSavingBadge').classList.toggle('hidden', !m.isGraduated);
@@ -1352,22 +1514,36 @@
       const label6 = year6Label(m);
       const selectedApps = state.appliances.filter(a => a.checked).map(a => a.name).join('·');
 
+      const isRecommended = m.advice.isFeasible && m.advice.recommended === sel.type;
       let loanLines;
-      if (m.mortgageTotal === 0) {
-        const reason = sel.reasons[0] || (sel.binding ? `${sel.binding} 기준 한도 0원` : '');
-        loanLines = [`• 대출: ${sel.label} 대상 아님${reason ? ` (${reason})` : ''}`];
-      } else {
+      if (m.mortgageTotal > 0) {
         loanLines = [
-          `• 대출: ${sel.label}${m.loans.recommended === sel.type ? '(추천)' : ''} ${formatManwon(m.mortgageTotal)}${m.isGraduated ? ' · 체증식' : ''}`,
+          `• 주담대: ${sel.label}${isRecommended ? '(추천)' : ''} ${formatManwon(m.mortgageTotal)}${m.isGraduated ? ' · 체증식' : ''}`,
           ...m.parts.map(p => {
             const head = m.parts.length > 1 ? `${partName(sel, p)} ${formatManwon(p.principal, false)} · ` : '';
             const after = p.rateAfter !== null ? ` · ${p.changeYear + 1}년 차부터 연 ${p.rateAfter.toFixed(2)}%` : '';
             return `  - ${head}연 ${p.rate.toFixed(2)}% · ${p.term}년${after}`;
           }),
-          `• 한도 기준: ${sel.binding}`
+          `• 한도: 최대 ${formatManwon(sel.principal)} (${sel.binding} 기준)`
         ];
+      } else if (m.need <= 0) {
+        loanLines = ['• 주담대: 필요 없음 (현금으로 충당)'];
+      } else {
+        const reason = sel.reasons[0] || (sel.binding ? `${sel.binding} 기준 한도 0원` : '');
+        loanLines = [`• 주담대: ${sel.label} 대상 아님${reason ? ` (${reason})` : ''}`];
       }
-      const creditCut = state.credit > m.credit.used ? ` — 입력 ${formatManwon(state.credit, false)} 중 ${m.credit.binding} 상한` : '';
+      const { advice } = m;
+      const resultLines = m.plan.isFeasible
+        ? [`▶ 살 수 있음 — 현금 ${formatManwon(m.cashUsed)} 사용`]
+        : [`▶ ${sel.label} 기준 ${formatManwon(m.shortfall)} 부족 (대출을 최대로 받아도 현금 ${formatManwon(m.cashNeeded)} 필요)`];
+      if (!m.plan.isFeasible && advice.isFeasible) {
+        resultLines.push(advice.creditOnly
+          ? '▶ 주담대 없이 현금 + 신용대출로는 살 수 있음'
+          : `▶ 추천 상품(${m.loans.products[advice.recommended].label})으로는 살 수 있음`);
+      }
+      const affordableLine = m.affordablePrice === null
+        ? `▶ 지금 조건으로는 ${formatManwon(PRICE_RANGE.min)}짜리 집도 어려움`
+        : `▶ 살 수 있는 최고 매매가(가장 유리한 상품 기준): 약 ${formatManwon(Math.max(m.affordablePrice, advice.isFeasible ? state.price : 0))}`;
       const monthlyLines = m.isGraduated
         ? [
             `• 1년 차 월 상환액: 약 ${won(m.monthlyFirstYearTotal)} 원 (균등 대비 월 ${won(m.initialMonthlySaving)} 절감)`,
@@ -1385,10 +1561,12 @@
         `• 부대비용: 약 ${cd.totalClosing.toLocaleString()}만 원 (취득세 ${cd.finalTax}만 / 중개 ${cd.finalBrokerFee}만 / 등기 ${cd.finalRegFee}만)`,
         `• 인테리어: ${state.interior.toLocaleString()}만 원`,
         `• 혼수가전(${m.applianceTotal.toLocaleString()}만): ${selectedApps || '없음'}`,
+        `• 주택 구입에 쓸 현금: ${formatManwon(state.cash)}`,
         `------------------------------`,
         ...loanLines,
-        `• 신용대출: ${formatManwon(m.credit.used)} (5년, 연 ${state.creditRate.toFixed(1)}%)${creditCut}`,
-        `▶ 필요 현금: ${m.netCashNeeded <= 0 ? '0원' : formatManwon(m.netCashNeeded)}`,
+        `• 신용대출: ${m.credit.used > 0 ? `${formatManwon(m.credit.used)} (5년, 연 ${state.creditRate.toFixed(1)}%)` : '없음'}`,
+        ...resultLines,
+        affordableLine,
         `------------------------------`,
         ...monthlyLines,
         ``,
@@ -1451,7 +1629,6 @@
 
       [
         ['bankRateRange', 'bankRate'],
-        ['creditRange', 'credit'],
         ['creditRateRange', 'creditRate']
       ].forEach(([elId, key]) => {
         $(elId).addEventListener('input', (e) => {
@@ -1464,6 +1641,7 @@
       [
         ['salary1Input', 'salary1'],
         ['salary2Input', 'salary2'],
+        ['cashInput', 'cash'],
         ['ageInput', 'age'],
         ['netAssetInput', 'netAsset'],
         ['debtMonthlyInput', 'debtMonthly']
@@ -1516,11 +1694,22 @@
         recalculateAndRender();
       });
       $('recommendBox').addEventListener('click', (e) => {
-        const btn = e.target.closest('[data-apply-loan]');
-        if (!btn) return;
-        state.loanType = btn.dataset.applyLoan;
-        recalculateAndRender();
-        showToast('추천 상품으로 계산합니다.');
+        const loanBtn = e.target.closest('[data-apply-loan]');
+        const priceBtn = e.target.closest('[data-apply-price]');
+        if (loanBtn) {
+          state.loanType = loanBtn.dataset.applyLoan;
+          recalculateAndRender();
+          showToast('선택한 상품으로 계산합니다.');
+        } else if (priceBtn) {
+          state.price = clamp(Number(priceBtn.dataset.applyPrice), PRICE_RANGE.min, PRICE_RANGE.max, state.price);
+          // 그 가격에서 살 수 있는 추천 상품으로 같이 바꿈 — 고른 상품이 그대로면 여전히 '부족'으로 보일 수 있음
+          const atPrice = planPurchase(state);
+          if (atPrice.advice.recommended) state.loanType = atPrice.advice.recommended;
+          syncInputsWithState();
+          recalculateAndRender();
+          const basis = atPrice.advice.creditOnly ? '현금 + 신용대출' : atPrice.loans.products[state.loanType].label;
+          showToast(`매매가 ${formatManwon(state.price, false)} · ${basis} 기준으로 계산합니다.`);
+        }
       });
       document.querySelectorAll('.term-btn').forEach(btn => {
         btn.addEventListener('click', () => {

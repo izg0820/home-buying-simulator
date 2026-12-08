@@ -8,23 +8,33 @@
 const POLICY = {
   asOf: '2026.12',
   dtiCap: 0.6,                                                 // 디딤돌·보금자리 DTI 60%
-  // 지역: seoul 서울(전역 규제지역) / regulated 경기 규제지역 15곳 / capital 그 외 수도권 / other 수도권 밖
-  ltvFirstTime: { seoul: 0.7, regulated: 0.7, capital: 0.7, other: 0.8 },  // 생애최초 LTV — 수도권·규제지역 70% (2025.6.28 계약분~)
+  // 지역 — capital: 수도권, regulated: 규제지역(서울 전역 + 경기 15곳, 2026.7.1 지정분까지), deduction: 아파트 방공제(방 1개분)
+  // 방공제 = 최우선변제 소액임차보증금 — 주택임대차보호법 시행령(2023.2.21 개정) 지역 구간, 집값의 1/2 까지
+  // 과밀억제권역 = 수도권정비계획법 시행령 별표1 (인천은 강화·옹진, 서구 검단 일대 8개 동, 경제자유구역, 남동산단 제외)
+  regions: {
+    seoul: { capital: true, regulated: true, deduction: 5500 },
+    regulated: { capital: true, regulated: true, deduction: 4800 },       // 경기 15곳 — 전부 과밀억제권역·용인·화성
+    capital: { capital: true, regulated: false, deduction: 4800 },        // 인천·경기 과밀억제권역, 김포·용인·화성
+    capitalMid: { capital: true, regulated: false, deduction: 2800 },     // 안산·광주·파주·이천·평택, 인천 송도·청라·영종·검단
+    capitalOuter: { capital: true, regulated: false, deduction: 2500 },   // 그 밖 경기, 인천 강화·옹진
+    sejong: { capital: false, regulated: false, deduction: 4800 },
+    metro: { capital: false, regulated: false, deduction: 2800 },         // 광역시 (군 지역 제외)
+    other: { capital: false, regulated: false, deduction: 2500 }
+  },
+  ltvFirstTime: { capital: 0.7, other: 0.8 },  // 생애최초 LTV — 수도권·규제지역 70% (2025.6.28 계약분~)
 
   // 주택도시기금 구입자금 (디딤돌·신혼부부전용·신생아 특례) 공통
   fund: {
     netAssetCap: 51100,                       // 부부합산 순자산 5.11억 (2026.1.1 접수분~)
     terms: [10, 15, 20, 30],                  // 40년 이상 없음
     localDiscount: 0.2,                       // 수도권 밖 주택은 표 금리 −0.2%p
-    // 수도권 아파트 방공제(최우선변제 소액임차보증금) 의무 (2024.12.2~), 신생아 특례는 제외
-    // 금액: 주택임대차보호법 시행령(2023.2.21) 서울 5,500만·과밀억제권역 4,800만 [기사]
-    // 경기 규제지역 15곳은 과밀억제권역·용인·화성이라 4,800만. ponytail: 그 외 수도권 중 2,800·2,500만 지역도 4,800만으로 근사(보수적)
-    roomDeduction: { seoul: 5500, regulated: 4800, capital: 4800, other: 0 },
+    // 방공제: 수도권 아파트는 의무 (2024.12.2~ 맞춤형 관리방안 — 모기지신용보증(MCG)으로 면제 불가)
+    // 수도권 밖·아래 저소득 저가 주택은 관리방안 제외 — MCG 가입(보증료)으로 방공제 없이 대출
     roomDeductionExempt: { income: 4000, price: 30000 },       // 연소득 4천 이하 + 3억 이하 주택은 제외
     rateTypeAdd: { variable: 0, fiveYear: 0.1, tenYear: 0.2, fixed: 0.3 }, // 표 금리는 변동(국토부 고시) 기준
     tenYearOnTenTermAdd: 0.3,                 // 10년 고정 후 변동을 만기 10년으로 고르면 0.3%p
     subscriptionPref: { 0: 0, 5: 0.3, 10: 0.4, 15: 0.5 },     // 청약저축 5·10·15년(60·120·180회) 이상
-    graduatedAgeUnder: 40                     // 체증식: 만 40세 미만 + 순수 고정금리만
+    graduatedAgeUnder: 40                     // 체증식: 만 40세 미만 근로자 + 순수 고정금리만 (수탁은행 공시)
   },
   // 내집마련 디딤돌 — 생애최초 (신혼이 아닌 가구)
   didim: {
@@ -76,8 +86,11 @@ const POLICY = {
     },
     specialYears: 5,                          // 특례금리 기본 5년
     afterSpecialIncomeCap: 8500,
-    afterSpecialAdd: 0.75,                    // 8.5천 이하: 신혼전용 최저 2.55 − 특례 최저 1.80 만큼 가산
+    afterSpecialAdd: 0.75,                    // 8.5천 이하: 접수일 기준 신혼전용 최저 2.55 − 특례 최저 1.80 만큼 가산
+    // 8.5천 초과: 접수 월별 고시 금리 (한은 예금은행 주담대 금리·은행연합회 분할상환 최저금리 중 낮은 값)
+    afterSpecialMarketRate: 4.86,             // 2026.12 접수분 고시값 (11월 4.77) — 접수 월마다 바뀜
     highIncomeFloorAdd: 0.2,                  // 1.3억 초과: 특례금리 + 0.2%p 가 하한
+    roomDeductionAbove: 60000,                // 6억 초과 주택은 방공제 (관리방안의 신생아 제외는 6억 이하만)
     existingChildPref: 0.1,                   // 출생 2년 지난 미성년 자녀 1명당, 3번째부터 0.2
     thirdChildPref: 0.2,
     prefCap: 0.5,
@@ -107,12 +120,12 @@ const POLICY = {
   bank: {
     terms: [10, 15, 20, 30, 40],
     capitalMaxTerm: 30,                       // 수도권·규제지역 주담대 만기 30년 이내 (2025.6.28~)
-    // 수도권·규제지역 주담대 최대 6억 (15억 이하 주택). 수도권 밖은 생애최초 LTV 80% 적용 시 6억
-    // ponytail: 수도권 밖 6억은 2022.8 도입값 — 이후 변경 근거를 찾지 못해 유지
+    // 수도권·규제지역 주담대 최대 6억 (15억 이하 주택). 수도권 밖은 생애최초 LTV 80% 적용 시 6억 (감독규정 조문 유지)
+    // 방공제를 6억에서도 뺌 — 은행 실무 보도(이코노미스트 2026.6.24) 기준, 보수적
     loanCap: 60000,
     dsrCap: 0.4,                              // 은행권 DSR 40%
-    // 스트레스 DSR 가산금리 (변동형) — 수도권·규제지역 3.0%p (2025.10.16~), 수도권 밖 0.75%p (2026.12.31까지)
-    stressBase: { seoul: 3.0, regulated: 3.0, capital: 3.0, other: 0.75 },
+    // 스트레스 DSR 가산금리 (변동형) — 수도권·규제지역 3.0%p (2025.10.16~), 수도권 밖 0.75%p (2026.12.31까지, 2027년 미발표)
+    stressBase: { capital: 3.0, other: 0.75 },
     // 혼합형·주기형 반영 비율 — 고정기간(주기) ÷ 만기가 30% 미만 / 30~50% / 50~70% / 70% 이상
     stressShareBrackets: [0.3, 0.5, 0.7],
     stressRatio: {
@@ -124,8 +137,12 @@ const POLICY = {
   },
   fundMoveIn: { months: 1, residenceYears: 2 }, // 기금 대출: 1개월 내 전입 + 2년 이상 실거주
   credit: {
-    months: 60,                               // 5년 원리금균등 상환 가정 (DSR 산정 만기도 5년)
-    incomeMultiple: 1                         // 신용대출 한도 연소득 이내
+    // 상환은 5년 원리금균등 가정. DSR 산정은 일시상환 신용대출 기준 원금 ÷ 5년 + 이자 (금융위 2021.10 Q&A)
+    months: 60,
+    incomeMultiple: 1,                        // 차주별 연소득 이내 — 전 금융권 신용대출·카드론 합산 (2025.6.28~)
+    // 1인 1억 — 규제지역 주택은 신용대출 1억 초과 후 1년 안에 사면 회수 (2020.11~),
+    // 그 밖 지역도 국민·하나·우리·농협 등이 1억 상한 (2026.6~) [기사]. 1억 이하라 신용대출 스트레스 DSR(1억 초과분)도 없음
+    perPersonCap: 10000
   },
   acqTaxRelief: { max: 200, priceCap: 120000 } // 생애최초 취득세 감면 (2028.12.31까지 연장)
 };
@@ -309,11 +326,58 @@ const FUND_RATE_TYPE_LABELS = {
   fixed: '순수 고정'
 };
 
-// 체증식 근사: 원금 상환액이 매월 같은 비율로 늘고, 연 증가율은 대출 금리 + 2%p
-// 원금이 금리보다 빨리 늘어야 월 원리금이 만기까지 커짐 (HF 정의: 매월 상환하는 원금과 이자의 합계가 증가)
-// ponytail: 기금·HF 실제 체증 산식은 공개 자료를 찾지 못함 — 30·40년만 계산 지원, 산식을 확인하면 교체
-const GRADUATED_TERMS = [30, 40];
-const GRADUATED_SPREAD = 2;
+// 체증식: 월 원리금이 매달 같은 금액씩 늘어남 (HF 정의) — k회차 = 1회차 × (1 + 증가율 × (k − 1))
+// 증가율은 HF 공개 예시(2022.6 보도: 보금자리 3억·4.6%·40년 → 1회 약 117만, 60회 약 124만, 첫 10년 부담 1,528만 감소)를
+// 셋 다 재현하는 값. 1회차가 첫 달 이자보다 작아지면(원금이 늘어남) 1회차 = 첫 달 이자가 되도록 증가율을 낮춤
+// ponytail: HF·기금의 실제 체증 산식은 비공개 — 예시 1건에 맞춘 근사라 금리·만기가 다르면 오차가 있을 수 있음
+const GRADUATED_MONTHLY_STEP = 0.000985;
+
+/**
+ * 체증식 회차별 가중치 합 계산 — 기준액 × 가중치 합 = 남은 원금
+ * @param r 월 금리
+ * @param step 월 증가율
+ * @param fromMonth 첫 회차 번호 (1부터)
+ * @param totalMonths 전체 회차 수
+ * @return 가중치 합
+ */
+function graduatedWeight(r, step, fromMonth, totalMonths) {
+  let weight = 0;
+  for (let k = fromMonth; k <= totalMonths; k++) {
+    weight += (1 + step * (k - 1)) / Math.pow(1 + r, k - fromMonth + 1);
+  }
+  return weight;
+}
+
+/**
+ * 체증식 월 증가율 결정 — 1회차가 첫 달 이자 이상이 되는 범위에서 기본 증가율
+ * @param annualRate 연 금리(%)
+ * @param totalMonths 전체 회차 수
+ * @return 월 증가율
+ */
+function graduatedStep(annualRate, totalMonths) {
+  const r = annualRate / 100 / 12;
+  if (r <= 0) return GRADUATED_MONTHLY_STEP;
+  // 1회차 = 첫 달 이자가 되는 증가율: 1 / (Σv^k + step·Σ(k−1)v^k) = r 의 해
+  const plain = graduatedWeight(r, 0, 1, totalMonths);
+  const slope = graduatedWeight(r, 1, 1, totalMonths) - plain;
+  return Math.min(GRADUATED_MONTHLY_STEP, (1 / r - plain) / slope);
+}
+
+/**
+ * 원금 1당 DTI 산정 월 상환액 계산 — 원리금균등은 첫 회, 체증식은 첫 10년(만기 10년이면 5년) 평균
+ * DTI 체증식 기준: HF 업무처리기준 (검색 색인으로 확인)
+ * @param annualRate 연 금리(%)
+ * @param term 만기(년)
+ * @param graduated 체증식 여부
+ * @return 원금 1당 월 상환액
+ */
+function dtiMonthlyPerPrincipal(annualRate, term, graduated) {
+  const months = term * 12;
+  if (!graduated) return calcMonthlyPayment(1, annualRate, months);
+  const step = graduatedStep(annualRate, months);
+  const avgMonths = (term > 10 ? 10 : 5) * 12;
+  return (1 + step * (avgMonths - 1) / 2) / graduatedWeight(annualRate / 100 / 12, step, 1, months);
+}
 
 /**
  * 대출 한 건의 상환 스케줄 생성 (원리금균등·체증식, 중간 금리 변경 시 남은 원금으로 재산정)
@@ -331,11 +395,8 @@ function buildLoanSchedule({ principal, years, rate, rateAfter = null, changeYea
     };
   }
 
-  const growth = graduated ? (Math.max(rate, rateAfter ?? rate) + GRADUATED_SPREAD) / 100 : 0;
-  const monthlyGrowth = Math.pow(1 + growth, 1 / 12) - 1;
-  const firstPrincipal = monthlyGrowth > 0
-    ? principal * monthlyGrowth / (Math.pow(1 + monthlyGrowth, totalMonths) - 1)
-    : 0;
+  // 체증식 증가율은 처음 금리로 정하고, 금리가 바뀌면 같은 증가율로 남은 원금을 다시 나눔
+  const step = graduated ? graduatedStep(rate, totalMonths) : 0;
 
   let balance = principal;
   let totalInterest = 0;
@@ -350,16 +411,14 @@ function buildLoanSchedule({ principal, years, rate, rateAfter = null, changeYea
     for (let m = 1; m <= 12; m++) {
       const monthIdx = (y - 1) * 12 + m;
       const interest = balance * annualRate / 100 / 12;
-      let principalPaid;
-      if (graduated) {
-        principalPaid = firstPrincipal * Math.pow(1 + monthlyGrowth, monthIdx - 1);
-      } else {
-        if (annualRate !== paymentRate) {
-          payment = calcMonthlyPayment(balance, annualRate, totalMonths - monthIdx + 1);
-          paymentRate = annualRate;
-        }
-        principalPaid = payment - interest;
+      // 금리가 바뀌는 달에 남은 원금·기간으로 상환액 재산정 (체증식은 1회차 기준액)
+      if (annualRate !== paymentRate) {
+        payment = graduated
+          ? balance / graduatedWeight(annualRate / 100 / 12, step, monthIdx, totalMonths)
+          : calcMonthlyPayment(balance, annualRate, totalMonths - monthIdx + 1);
+        paymentRate = annualRate;
       }
+      let principalPaid = (graduated ? payment * (1 + step * (monthIdx - 1)) : payment) - interest;
       if (monthIdx === totalMonths || principalPaid > balance) principalPaid = balance;
       balance = Math.max(0, balance - principalPaid);
       totalInterest += interest;
@@ -423,6 +482,10 @@ function pickSingleBorrower(s, cap) {
 const manwon = (v) => `${Math.round(v).toLocaleString()}만`;
 const percent = (ratio) => `${Math.round(ratio * 100)}%`;
 const borrowerName = (key) => (key === 'salary1' ? '본인' : '배우자');
+// 한도 항목 이름 — 용어를 몰라도 읽히게 뜻을 앞에, 용어는 괄호에
+const ltvLabel = (ctx) => `집값의 ${percent(ctx.ltvRate)}(LTV)`;
+const dtiLabel = (extra) => `소득의 ${percent(POLICY.dtiCap)}까지 상환(DTI${extra ? `, ${extra}` : ''})`;
+const dsrLabel = (extra) => `소득의 ${percent(POLICY.bank.dsrCap)}까지 상환(DSR${extra ? `, ${extra}` : ''})`;
 
 /**
  * 기준 금리에 가산·우대 항목을 더해 최종 금리 확정
@@ -461,24 +524,31 @@ function applyLimits(limits) {
  * @param otherMortgageMonthly 함께 받는 다른 주담대 월 상환액
  * @param rate 금리
  * @param term 만기(년)
+ * @param graduated 체증식 여부 (첫 10년 평균 상환액으로 심사)
  * @return 최대 원금
  */
-function dtiMaxPrincipal(income, debtMonthly, otherMortgageMonthly, rate, term) {
+function dtiMaxPrincipal(income, debtMonthly, otherMortgageMonthly, rate, term, graduated = false) {
   const room = POLICY.dtiCap * income / 12 - debtMonthly - otherMortgageMonthly;
-  return Math.floor(maxPrincipalForMonthly(room, rate, term * 12));
+  if (!(room > 0)) return 0;
+  return Math.floor(room / dtiMonthlyPerPrincipal(rate, term, graduated));
 }
 
 /**
  * 심사 공통 값 계산
  * @param s 상태
- * @return { income, ltvRate, ltvAmount }
+ * @return { income, region, isCapital, isRegulated, ltvRate, ltvAmount, roomDeduction }
+ *   isCapital: 수도권·규제지역 (LTV·스트레스 DSR·전입 의무 기준), roomDeduction: 아파트 방공제 (집값의 1/2 까지)
  */
 function loanContext(s) {
-  const ltvRate = POLICY.ltvFirstTime[s.region];
+  const region = POLICY.regions[s.region] || POLICY.regions.seoul;
+  const isCapital = region.capital || region.regulated;
+  const ltvRate = POLICY.ltvFirstTime[isCapital ? 'capital' : 'other'];
   return {
     income: s.salary1 + s.salary2,
+    region, isCapital, isRegulated: region.regulated,
     ltvRate,
-    ltvAmount: Math.floor(s.price * ltvRate)
+    ltvAmount: Math.floor(s.price * ltvRate),
+    roomDeduction: Math.min(region.deduction, Math.floor(s.price / 2))
   };
 }
 
@@ -508,26 +578,34 @@ function eligibleLoan(type, label, fields) {
  * 기금 대출 체증식 가능 여부 확인
  * @return { canGraduate, graduateNote }
  */
-function fundGraduation(s, term, isFixedRate) {
+function fundGraduation(s, isFixedRate) {
   if (s.age >= POLICY.fund.graduatedAgeUnder) return { canGraduate: false, graduateNote: '체증식은 만 40세 미만만 가능' };
   if (!isFixedRate) return { canGraduate: false, graduateNote: '기금 대출 체증식은 순수 고정금리만 가능' };
-  if (!GRADUATED_TERMS.includes(term)) return { canGraduate: false, graduateNote: '체증식은 30년 만기만 계산 지원' };
-  return { canGraduate: true, graduateNote: '' };
+  return { canGraduate: true, graduateNote: '기금 대출 체증식은 근로소득자만 가능 (사업소득자 불가)' };
 }
 
+// 체증식을 골랐고 그 상품에서 가능한지 확인
+const usesGraduated = (s, graduation) => s.repayType === 'graduated' && graduation.canGraduate;
+
 /**
- * 수도권 아파트 방공제 금액 계산 (디딤돌·신혼부부전용)
+ * 디딤돌 방공제 금액 계산 — 수도권 아파트만 의무, 그 밖은 MCG 가입으로 면제
+ * @param s 상태
+ * @param ctx 심사 공통 값
+ * @return 방공제 금액
  */
-function fundRoomDeduction(s, income) {
+function fundRoomDeduction(s, ctx) {
   const ex = POLICY.fund.roomDeductionExempt;
-  if (income <= ex.income && s.price <= ex.price) return 0;
-  return POLICY.fund.roomDeduction[s.region];
+  if (!ctx.region.capital) return 0;
+  if (ctx.income <= ex.income && s.price <= ex.price) return 0;
+  return ctx.roomDeduction;
 }
 
 // 전입·실거주 의무 안내 (기금 대출 / 수도권·규제지역 주담대)
 const FUND_MOVE_IN_NOTE = `대출 후 ${POLICY.fundMoveIn.months}개월 안에 전입하고 ${POLICY.fundMoveIn.residenceYears}년 이상 실거주해야 함 (어기면 대출 회수)`;
 // 나이 입력은 본인 것뿐이라 배우자 명의 신청이면 안내
 const SPOUSE_AGE_NOTE = '나이 조건(만기·체증식)은 본인 나이로 계산 — 배우자 나이가 다르면 결과가 달라질 수 있음';
+// 체증식 DTI 심사 기준 (한도 이름에 붙임) — 만기 10년이면 첫 5년
+const graduatedDtiNote = (term) => `체증식 첫 ${term > 10 ? 10 : 5}년 평균`;
 const CAPITAL_MOVE_IN_NOTE = `수도권·규제지역은 대출 후 ${POLICY.bank.moveInMonths}개월 안에 전입해야 함`;
 
 /**
@@ -569,7 +647,7 @@ function evaluateDidim(s, ctx) {
     ? POLICY.fund.tenYearOnTenTermAdd
     : POLICY.fund.rateTypeAdd[s.fundRateType];
   if (typeAdd > 0) adds.push({ label: `${FUND_RATE_TYPE_LABELS[s.fundRateType]} 가산`, value: typeAdd });
-  if (s.region === 'other') adds.push({ label: '수도권 밖 주택', value: -POLICY.fund.localDiscount });
+  if (!ctx.isCapital) adds.push({ label: '수도권 밖 주택', value: -POLICY.fund.localDiscount });
 
   const prefs = [];
   const childPref = spec.childPref[Math.min(3, s.children)];
@@ -581,12 +659,14 @@ function evaluateDidim(s, ctx) {
   const prefCap = s.children >= 3 ? spec.prefCap.threeChildren : spec.prefCap.base;
   const { rate, items } = finalizeRate(baseRate, adds, prefs, prefCap, spec.minRate);
 
-  const deduction = fundRoomDeduction(s, ctx.income);
+  const graduation = fundGraduation(s, s.fundRateType === 'fixed');
+  const isGraduated = usesGraduated(s, graduation);
+  const deduction = fundRoomDeduction(s, ctx);
   const dtiIncome = borrowerKey ? s[borrowerKey] : ctx.income;
   const limits = [
     { label: '상품 한도', value: isNewlywed ? spec.limit : spec.limit[isMultiChild ? 'multiChild' : 'base'] },
-    { label: `LTV ${percent(ctx.ltvRate)}${deduction > 0 ? ' − 방공제' : ''}`, value: ctx.ltvAmount - deduction },
-    { label: `DTI ${percent(POLICY.dtiCap)}`, value: dtiMaxPrincipal(dtiIncome, s.debtMonthly, 0, rate, term) }
+    { label: `${ltvLabel(ctx)}${deduction > 0 ? ' − 방공제' : ''}`, value: ctx.ltvAmount - deduction },
+    { label: dtiLabel(isGraduated ? graduatedDtiNote(term) : ''), value: dtiMaxPrincipal(dtiIncome, s.debtMonthly, 0, rate, term, isGraduated) }
   ];
   const { principal, binding } = applyLimits(limits);
 
@@ -595,7 +675,10 @@ function evaluateDidim(s, ctx) {
     notes.push(`${borrowerName(borrowerKey)}(연 ${manwon(s[borrowerKey])}) 명의로 신청 — 신혼 1인 소득 기준. 금리 +${spec.singleIncomeAdd}%p, DTI는 ${borrowerName(borrowerKey)} 소득만으로 심사. 매매계약자와 대출신청인이 같아야 함`);
     if (borrowerKey === 'salary2') notes.push(SPOUSE_AGE_NOTE);
   }
-  if (deduction > 0) notes.push(`수도권 아파트 방공제 ${manwon(deduction)} 차감 (최우선변제 소액임차보증금)`);
+  if (deduction > 0) notes.push(`수도권 아파트 방공제 ${manwon(deduction)} 차감 (최우선변제 소액임차보증금, 보증으로 면제 불가)`);
+  else if (ctx.roomDeduction > 0) {
+    notes.push(`방공제 ${manwon(ctx.roomDeduction)} 면제 — ${ctx.region.capital ? '연소득 4천 이하·3억 이하 주택' : '수도권 밖'}이라 모기지신용보증(MCG, 보증료 있음)으로 대체. 은행이 MCG를 받지 않으면 한도가 그만큼 줄어듦`);
+  }
   if (s.term > Math.max(...POLICY.fund.terms)) notes.push('기금 대출은 최장 30년');
   notes.push(FUND_MOVE_IN_NOTE);
 
@@ -604,7 +687,7 @@ function evaluateDidim(s, ctx) {
     parts: [{ key: 'fund', label, principal, term, rate, baseRate, items, rateAfter: null, changeYear: 0 }],
     limits, binding, dtiIncome, borrowerKey,
     terms: POLICY.fund.terms,
-    ...fundGraduation(s, term, s.fundRateType === 'fixed')
+    ...graduation
   });
 }
 
@@ -618,7 +701,7 @@ function evaluateNewborn(s, ctx) {
   const spec = POLICY.newborn;
   const label = '신생아 특례 디딤돌';
   const reasons = [];
-  if (!s.newborn) return ineligibleLoan('newborn', label, ['2년 내 출산·입양 가구만 대상']);
+  if (!s.newborn) return ineligibleLoan('newborn', label, ['최근 2년 내 출산·입양한 가구만 대상 (출산 예정은 제외)']);
 
   const isDual = s.salary1 > 0 && s.salary2 > 0;
   if (isDual && (ctx.income > spec.dualIncomeCap || Math.max(s.salary1, s.salary2) > spec.incomeCap)) {
@@ -635,7 +718,7 @@ function evaluateNewborn(s, ctx) {
   const term = resolveTerm(POLICY.fund.terms, s.term);
   const table = spec.rates[term];
   const baseRate = table[bracketIndex(spec.brackets, ctx.income)];
-  const adds = s.region === 'other' ? [{ label: '수도권 밖 주택', value: -POLICY.fund.localDiscount }] : [];
+  const adds = ctx.isCapital ? [] : [{ label: '수도권 밖 주택', value: -POLICY.fund.localDiscount }];
 
   const prefs = [];
   const subPref = POLICY.fund.subscriptionPref[s.subscription] || 0;
@@ -648,26 +731,35 @@ function evaluateNewborn(s, ctx) {
 
   // 특례기간 종료 후 금리
   let rateAfter;
-  if (ctx.income <= spec.afterSpecialIncomeCap) {
+  const isHighIncome = ctx.income > spec.afterSpecialIncomeCap;
+  if (!isHighIncome) {
     rateAfter = rate + spec.afterSpecialAdd;
   } else {
-    // 시중 주담대 금리 연동 — 화면의 시중은행 금리로 근사. 하한: 1.3억 이하는 8.5천 이하 종료 후 최고금리, 초과는 특례 + 0.2%p
+    // 접수 월 고시 금리. 하한: 1.3억 이하는 8.5천 이하 구간 종료 후 최고금리, 초과는 특례 + 0.2%p
     const floor = ctx.income <= spec.incomeCap
       ? table[bracketIndex(spec.brackets, spec.afterSpecialIncomeCap)] + spec.afterSpecialAdd
       : rate + spec.highIncomeFloorAdd;
-    rateAfter = Math.max(floor, s.bankRate);
+    rateAfter = Math.max(floor, spec.afterSpecialMarketRate);
   }
   rateAfter = Math.round(rateAfter * 100) / 100;
 
+  // 6억 초과는 원래 방공제 대상 — 지역 구분 근거를 못 찾아 전국 적용 (수도권 밖은 상품 한도 4억이 먼저 걸려 금액 영향 없음)
+  const deduction = s.price > spec.roomDeductionAbove ? ctx.roomDeduction : 0;
+  const graduation = fundGraduation(s, true);
+  const isGraduated = usesGraduated(s, graduation);
   const limits = [
     { label: '상품 한도', value: spec.limit },
-    { label: `LTV ${percent(ctx.ltvRate)}`, value: ctx.ltvAmount },
-    { label: `DTI ${percent(POLICY.dtiCap)}`, value: dtiMaxPrincipal(ctx.income, s.debtMonthly, 0, rate, term) }
+    { label: `${ltvLabel(ctx)}${deduction > 0 ? ' − 방공제' : ''}`, value: ctx.ltvAmount - deduction },
+    { label: dtiLabel(isGraduated ? graduatedDtiNote(term) : ''), value: dtiMaxPrincipal(ctx.income, s.debtMonthly, 0, rate, term, isGraduated) }
   ];
   const { principal, binding } = applyLimits(limits);
+  const afterNote = isHighIncome
+    ? ` (연소득 8,500만 초과: 접수한 달의 고시 금리 — ${POLICY.asOf} 접수분 ${spec.afterSpecialMarketRate}%, 달마다 바뀜)`
+    : '';
   const notes = [
-    `특례금리는 ${spec.specialYears}년간 적용, 6년 차부터 연 ${rateAfter.toFixed(2)}%로 오름${ctx.income > spec.afterSpecialIncomeCap ? ' (시중은행 금리 연동 — 입력한 시중은행 금리로 근사)' : ''}. 기간 중 추가 출산 1명당 5년 연장(최장 20년)`
+    `특례금리는 ${spec.specialYears}년간 적용, 6년 차부터 연 ${rateAfter.toFixed(2)}%로 오름${afterNote}. 기간 중 추가 출산 1명당 5년 연장(최장 20년)`
   ];
+  if (deduction > 0) notes.push(`6억 초과 주택이라 방공제 ${manwon(deduction)} 차감`);
   if (s.term > Math.max(...POLICY.fund.terms)) notes.push('기금 대출은 최장 30년');
   notes.push(FUND_MOVE_IN_NOTE);
 
@@ -676,7 +768,7 @@ function evaluateNewborn(s, ctx) {
     parts: [{ key: 'fund', label, principal, term, rate, baseRate, items, rateAfter, changeYear: spec.specialYears }],
     limits, binding, dtiIncome: ctx.income, borrowerKey: null,
     terms: POLICY.fund.terms,
-    ...fundGraduation(s, term, true)
+    ...graduation
   });
 }
 
@@ -729,8 +821,7 @@ function evaluateBogeum(s, ctx, borrower = null) {
   const terms = spec.terms.filter(t => isBogeumTermAllowed(s, t));
   const term = resolveTerm(terms, s.term);
   const baseRate = spec.rates[term];
-  const isRegulated = s.region === 'seoul' || s.region === 'regulated';
-  const adds = isRegulated ? [{ label: '규제지역 주택 가산', value: spec.regulatedAdd }] : [];
+  const adds = ctx.isRegulated ? [{ label: '규제지역 주택 가산', value: spec.regulatedAdd }] : [];
 
   const prefs = [];
   if (ctx.income <= spec.prefIncomeCap) {
@@ -743,11 +834,17 @@ function evaluateBogeum(s, ctx, borrower = null) {
   }
   const { rate, items } = finalizeRate(baseRate, adds, prefs, spec.prefCap, 0);
 
+  let graduation = { canGraduate: true, graduateNote: '' };
+  if (s.age >= spec.graduatedAgeUnder) graduation = { canGraduate: false, graduateNote: '체증식은 만 40세 미만만 가능' };
+  else if (term === 50) graduation = { canGraduate: false, graduateNote: '50년 만기는 체증식 불가' };
+  const isGraduated = usesGraduated(s, graduation);
+
+  // 아파트는 방공제 없음 (HF 업무처리기준)
   const dtiIncome = borrowerKey ? s[borrowerKey] : ctx.income;
   const limits = [
     { label: '상품 한도', value: spec.limit },
-    { label: `LTV ${percent(ctx.ltvRate)}`, value: ctx.ltvAmount },
-    { label: `DTI ${percent(POLICY.dtiCap)}`, value: dtiMaxPrincipal(dtiIncome, s.debtMonthly, 0, rate, term) }
+    { label: ltvLabel(ctx), value: ctx.ltvAmount },
+    { label: dtiLabel(isGraduated ? graduatedDtiNote(term) : ''), value: dtiMaxPrincipal(dtiIncome, s.debtMonthly, 0, rate, term, isGraduated) }
   ];
   const { principal, binding } = applyLimits(limits);
 
@@ -757,12 +854,7 @@ function evaluateBogeum(s, ctx, borrower = null) {
     if (borrowerKey === 'salary2') notes.push(SPOUSE_AGE_NOTE);
   }
   if (term < s.term) notes.push(`만 ${s.age}세는 ${s.term}년 만기 불가 — ${term}년으로 계산`);
-  if (s.region !== 'other') notes.push(CAPITAL_MOVE_IN_NOTE);
-
-  let graduation = { canGraduate: true, graduateNote: '' };
-  if (s.age >= spec.graduatedAgeUnder) graduation = { canGraduate: false, graduateNote: '체증식은 만 40세 미만만 가능' };
-  else if (term === 50) graduation = { canGraduate: false, graduateNote: '50년 만기는 체증식 불가' };
-  else if (!GRADUATED_TERMS.includes(term)) graduation = { canGraduate: false, graduateNote: '체증식은 30·40년 만기만 계산 지원' };
+  if (ctx.isCapital) notes.push(CAPITAL_MOVE_IN_NOTE);
 
   return eligibleLoan('bogeum', label, {
     notes,
@@ -774,7 +866,7 @@ function evaluateBogeum(s, ctx, borrower = null) {
 
 /**
  * 기금 대출(선순위) + 보금자리론(후순위) 혼합 심사 — 기금 대출을 한도까지 먼저 쓰고 남은 LTV·DTI를 보금자리로
- * ponytail: 보금자리 쪽 방공제 적용 여부는 공식 근거가 없어 미반영
+ * 보금자리 LTV 에서 기금 대출은 원금(잔액)으로 뺌 — HF 가 사전심사하지 않은 디딤돌은 뺄 금액(잔액·채권최고액)이 미확인
  * @param s 상태
  * @param ctx 심사 공통 값
  * @param fund 기금 대출 결과 (신생아 특례 또는 디딤돌)
@@ -791,29 +883,39 @@ function evaluateMix(s, ctx, fund, bogeum) {
 
   const fundPart = fund.parts[0];
   const bogeumBase = bogeum.parts[0];
-  const fundMonthly = calcMonthlyPayment(fundPart.principal, fundPart.rate, fundPart.term * 12);
+  // 체증식은 두 대출 모두 가능할 때만 — DTI 도 둘 다 체증식 기준
+  const isGraduated = s.repayType === 'graduated' && fund.canGraduate && bogeum.canGraduate;
+  const fundMonthly = fundPart.principal * dtiMonthlyPerPrincipal(fundPart.rate, fundPart.term, isGraduated);
   const limits = [
     { label: '보금자리 상품 한도', value: POLICY.bogeum.limit },
-    { label: `LTV ${percent(ctx.ltvRate)} − 기금 대출`, value: ctx.ltvAmount - fundPart.principal },
+    { label: `${ltvLabel(ctx)} − 기금 대출`, value: ctx.ltvAmount - fundPart.principal },
     {
-      label: `DTI ${percent(POLICY.dtiCap)} (기금 대출 포함)`,
-      value: dtiMaxPrincipal(bogeum.dtiIncome, s.debtMonthly, fundMonthly, bogeumBase.rate, bogeumBase.term)
+      label: dtiLabel(isGraduated ? `기금 대출 포함, ${graduatedDtiNote(bogeumBase.term)}` : '기금 대출 포함'),
+      value: dtiMaxPrincipal(bogeum.dtiIncome, s.debtMonthly, fundMonthly, bogeumBase.rate, bogeumBase.term, isGraduated)
     }
   ];
   const { principal, binding } = applyLimits(limits);
   if (principal <= 0) {
-    return ineligibleLoan('mix', label, [`${fund.label}만으로 ${binding} 여력을 다 써서 보금자리를 더할 수 없음`]);
+    // 0 이하가 될 수 있는 건 LTV·DTI 둘뿐 (상품 한도는 양수 상수)
+    const exhausted = binding.includes('DTI') ? '소득 기준(DTI)' : '집값 기준(LTV)';
+    return ineligibleLoan('mix', label, [`${fund.label}만으로 ${exhausted} 한도를 다 써서 보금자리를 더할 수 없음`]);
   }
 
   return eligibleLoan('mix', label, {
-    notes: [...new Set([...fund.notes, ...bogeum.notes.filter(n => n !== CAPITAL_MOVE_IN_NOTE)]), '기금 대출이 1순위, 보금자리론이 2순위 근저당 (HF FAQ 464)'],
+    notes: [
+      ...new Set([...fund.notes, ...bogeum.notes.filter(n => n !== CAPITAL_MOVE_IN_NOTE)]),
+      '기금 대출이 1순위, 보금자리론이 2순위 근저당 (HF FAQ 464)',
+      '은행에서 받은 디딤돌을 보금자리 한도에서 얼마로 빼는지(대출 잔액·채권최고액)는 공사 확인 필요 — 채권최고액이면 보금자리 몫이 줄어듦'
+    ],
     parts: [fundPart, { ...bogeumBase, principal }],
     limits, binding,
     dtiIncome: bogeum.dtiIncome,
-    borrowerKey: bogeum.borrowerKey,
+    // 같은 집의 1·2순위는 같은 명의 — 기금 대출만 1인 소득 명의여도 그 사람이 주담대 명의자
+    borrowerKey: bogeum.borrowerKey || fund.borrowerKey,
     terms: bogeum.terms,
     canGraduate: fund.canGraduate && bogeum.canGraduate,
-    graduateNote: fund.graduateNote || bogeum.graduateNote
+    // 체증식이 안 되는 쪽의 사유 먼저, 둘 다 되면 기금 대출 조건 안내
+    graduateNote: [fund, bogeum].find(p => !p.canGraduate)?.graduateNote ?? fund.graduateNote
   });
 }
 
@@ -828,23 +930,26 @@ const BANK_RATE_TYPE_LABELS = {
 /**
  * 스트레스 DSR 가산금리 계산 — 지역 기본값 × 금리유형·고정기간 비중별 반영 비율
  * @param s 상태
+ * @param ctx 심사 공통 값
  * @param term 만기(년)
  * @return 가산금리(%p)
  */
-function bankStressAdd(s, term) {
+function bankStressAdd(s, ctx, term) {
   const spec = POLICY.bank;
-  const base = spec.stressBase[s.region];
+  const area = ctx.isCapital ? 'capital' : 'other';
+  const base = spec.stressBase[area];
   if (s.bankRateType === 'variable') return base;
   if (s.bankRateType === 'fixed') return 0;
   const share = spec.fixedYears / term;
   const idx = spec.stressShareBrackets.findIndex(upper => share < upper);
-  const ratios = spec.stressRatio[s.region === 'other' ? 'other' : 'capital'][s.bankRateType];
+  const ratios = spec.stressRatio[area][s.bankRateType];
   return Math.round(base * ratios[idx < 0 ? ratios.length - 1 : idx] * 1000) / 1000;
 }
 
 /**
  * 시중은행 주담대 심사 (DSR 40%, 스트레스 DSR 적용)
- * ponytail: 은행별 우대·신용점수, 총대출 1억 이하 DSR 면제 미반영 — 금리는 화면 입력값 사용
+ * 방공제: 모기지보험(MCI)을 받아 주는 은행이 드물어 기본 적용 (2026.11 기준 5대 은행 중 하나은행만, 혼합형) [기사]
+ * ponytail: 은행별 우대·신용점수·자체 상한 미반영 — 금리는 화면 입력값 사용
  * @param s 상태
  * @param ctx 심사 공통 값
  * @return 상품 결과
@@ -852,29 +957,35 @@ function bankStressAdd(s, term) {
 function evaluateBank(s, ctx) {
   const spec = POLICY.bank;
   const label = '시중은행 주담대';
-  const isCapital = s.region !== 'other';
-  const terms = isCapital ? spec.terms.filter(t => t <= spec.capitalMaxTerm) : spec.terms;
+  const terms = ctx.isCapital ? spec.terms.filter(t => t <= spec.capitalMaxTerm) : spec.terms;
   const term = resolveTerm(terms, s.term);
   const rate = s.bankRate;
-  const stressAdd = bankStressAdd(s, term);
+  const stressAdd = bankStressAdd(s, ctx, term);
   const stressRate = rate + stressAdd;
   const dsrRoom = spec.dsrCap * ctx.income / 12 - s.debtMonthly;
+  const deduction = ctx.roomDeduction;
+  const capLabel = ctx.isCapital ? '수도권·규제지역 주담대 상한 6억' : '생애최초 LTV 80% 대출 상한 6억';
   const limits = [
-    { label: `LTV ${percent(ctx.ltvRate)}`, value: ctx.ltvAmount },
+    { label: `${ltvLabel(ctx)} − 방공제`, value: ctx.ltvAmount - deduction },
     {
-      label: `DSR ${percent(spec.dsrCap)} (스트레스 금리 ${stressRate.toFixed(2)}%)`,
+      label: dsrLabel(`심사용 금리 ${stressRate.toFixed(2)}%`),
       value: Math.floor(maxPrincipalForMonthly(dsrRoom, stressRate, term * 12))
     },
-    { label: isCapital ? '수도권·규제지역 주담대 상한' : '생애최초 LTV 80% 대출 상한', value: spec.loanCap }
+    { label: `${capLabel} − 방공제`, value: spec.loanCap - deduction }
   ];
   const { principal, binding } = applyLimits(limits);
   if (principal <= 0) return ineligibleLoan('bank', label, ['소득 대비 상환 여력(DSR)이 없음']);
 
   const notes = [
-    `금리는 은행·신용점수에 따라 다름 — 입력한 금리로 계산. ${BANK_RATE_TYPE_LABELS[s.bankRateType]}은 한도 심사 때 ${stressAdd.toFixed(2)}%p를 더한 금리로 DSR을 계산(스트레스 DSR)`
+    `금리는 은행·신용점수에 따라 다름 — 입력한 금리로 계산. ${BANK_RATE_TYPE_LABELS[s.bankRateType]}은 한도 심사 때 ${stressAdd.toFixed(2)}%p를 더한 금리로 DSR을 계산(스트레스 DSR)`,
+    `방공제 ${manwon(deduction)} 차감 — 모기지보험(MCI)을 받아 주는 은행이면 그만큼 더 나옴. 2026.11 기준 5대 은행 중 하나은행만(혼합형), 우리·신한은 2027.1 실행분부터 재개 [기사]`,
+    'KB국민은행은 자체 기준으로 주담대 최대 3억 (2026.7.10~) [기사]'
   ];
-  if (isCapital) notes.push(CAPITAL_MOVE_IN_NOTE);
-  if (isCapital && s.term > spec.capitalMaxTerm) notes.push(`수도권·규제지역 주담대 만기는 최장 ${spec.capitalMaxTerm}년`);
+  if (!ctx.isCapital && s.bankRateType !== 'fixed') {
+    notes.push(`수도권 밖 스트레스 가산 ${spec.stressBase.other}%p는 2026.12.31까지 — 2027년 기준은 아직 발표 없음`);
+  }
+  if (ctx.isCapital) notes.push(CAPITAL_MOVE_IN_NOTE);
+  if (ctx.isCapital && s.term > spec.capitalMaxTerm) notes.push(`수도권·규제지역 주담대 만기는 최장 ${spec.capitalMaxTerm}년`);
 
   return eligibleLoan('bank', label, {
     notes,
@@ -887,27 +998,11 @@ function evaluateBank(s, ctx) {
 }
 
 const LOAN_ORDER = ['newborn', 'didimdol', 'mix', 'bogeum', 'bank'];
-// 대안 상품을 보여줄 최소 한도 차이 (만 원)
-const ALTERNATIVE_MIN_GAIN = 500;
 
 /**
- * 추천 상품 선택 — 대출 가능한 상품 중 금리가 가장 낮은 것, 한도가 더 큰 상품은 대안으로
- * @param products 상품 결과 묶음
- * @return { recommended, alternative } — 상품 키 또는 null
- */
-function recommendLoan(products) {
-  const candidates = LOAN_ORDER.map(k => products[k]).filter(p => p.eligible && p.principal > 0);
-  if (candidates.length === 0) return { recommended: null, alternative: null };
-  const best = [...candidates].sort((a, b) => a.rate - b.rate || b.principal - a.principal)[0];
-  const biggest = [...candidates].sort((a, b) => b.principal - a.principal || a.rate - b.rate)[0];
-  const hasAlternative = biggest.principal - best.principal >= ALTERNATIVE_MIN_GAIN;
-  return { recommended: best.type, alternative: hasAlternative ? biggest.type : null };
-}
-
-/**
- * 상품별 대출 심사와 추천
+ * 상품별 대출 심사
  * @param s 상태
- * @return { ctx, products, recommended, alternative }
+ * @return { ctx, products }
  */
 function evaluateLoans(s) {
   // 2년 내 출산·입양 가구는 자녀 1명 이상 — 자녀 수 입력이 0이어도 신생아를 자녀로 셈
@@ -922,26 +1017,203 @@ function evaluateLoans(s) {
   const mixBogeum = fund.borrowerKey && bogeum.borrowerKey && fund.borrowerKey !== bogeum.borrowerKey
     ? evaluateBogeum(st, ctx, fund.borrowerKey)
     : bogeum;
+  // 혼합이 체증식이 아닌데 기금 대출 한도를 체증식 DTI 로 정했다면, 원리금균등 DTI 가 이미 넘쳐 보금자리 몫은 0 (따로 재심사 불필요)
   const mix = evaluateMix(st, ctx, fund, mixBogeum);
   const bank = evaluateBank(st, ctx);
-  const products = { newborn, didimdol, mix, bogeum, bank };
-  return { ctx, products, ...recommendLoan(products) };
+  return { ctx, products: { newborn, didimdol, mix, bogeum, bank } };
 }
 
 /**
- * 신용대출 가능액 계산 — DSR 40% 안에서 주담대·다른 대출을 뺀 여력, 연소득 이내
- * @param s 상태
- * @param ctx 심사 공통 값
- * @param mortgageMonthly 주담대 월 상환액 (원리금균등 기준)
- * @return { max, used, binding }
+ * 신용대출 DSR 산정 월 상환액 계산 — 원금 ÷ 5년 + 이자 (일시상환 신용대출 산정 방식)
+ * @param amount 신용대출 금액
+ * @param rate 연 금리(%)
+ * @return 월 상환액 (DSR 산정용)
  */
-function evaluateCredit(s, ctx, mortgageMonthly) {
-  const room = POLICY.bank.dsrCap * ctx.income / 12 - s.debtMonthly - mortgageMonthly;
-  const { principal, binding } = applyLimits([
-    { label: `DSR ${percent(POLICY.bank.dsrCap)}`, value: maxPrincipalForMonthly(room, s.creditRate, POLICY.credit.months) },
-    { label: '연소득 이내', value: ctx.income * POLICY.credit.incomeMultiple }
-  ]);
-  return { max: principal, used: Math.min(s.credit, principal), binding };
+function creditDsrMonthly(amount, rate) {
+  return amount / POLICY.credit.months + amount * rate / 100 / 12;
+}
+
+/**
+ * 신용대출 가능액 계산 — 부부 각자 연소득 이내 + 각자 DSR 40% 안 + 1인 1억 (신용대출은 차주 한 사람 단위, 본인 소득·본인 부채)
+ * 주담대·다른 대출 원리금은 주담대 명의자 한 사람의 부채로 봄
+ * ponytail: 배우자 신용대출 심사에서 주담대가 빠지는 근거는 경험담뿐 (미확인), 기존 신용대출 잔액은 입력이 없어 미반영
+ * @param s 상태
+ * @param mortgageMonthly 주담대 월 상환액 (원리금균등 기준)
+ * @param borrowerKey 주담대 명의자 ('salary1' | 'salary2')
+ * @return { max, people: [{ key, max, binding }] }
+ */
+function evaluateCredit(s, mortgageMonthly, borrowerKey) {
+  const spec = POLICY.credit;
+  const people = ['salary1', 'salary2'].filter(key => s[key] > 0).map(key => {
+    const load = key === borrowerKey ? mortgageMonthly + s.debtMonthly : 0;
+    const room = POLICY.bank.dsrCap * s[key] / 12 - load;
+    const { principal, binding } = applyLimits([
+      { label: dsrLabel(), value: room > 0 ? room / creditDsrMonthly(1, s.creditRate) : 0 },
+      { label: '연소득 이내', value: s[key] * spec.incomeMultiple },
+      { label: '1인 1억 상한', value: spec.perPersonCap }
+    ]);
+    return { key, max: principal, binding };
+  });
+  return { max: people.reduce((sum, p) => sum + p.max, 0), people };
+}
+
+/**
+ * 신용대출 사용액을 부부에게 배분 — 여력이 큰 사람부터
+ * @param people evaluateCredit 의 people
+ * @param used 쓸 신용대출 합계
+ * @return people 에 사람별 used 를 더한 새 목록
+ */
+function allocateCredit(people, used) {
+  let left = used;
+  const usedBy = new Map();
+  [...people].sort((a, b) => b.max - a.max).forEach(p => {
+    const take = Math.min(left, p.max);
+    usedBy.set(p.key, take);
+    left -= take;
+  });
+  return people.map(p => ({ ...p, used: usedBy.get(p.key) }));
+}
+
+/**
+ * 빌릴 돈에 맞춰 대출 구성 축소 — 금리 높은 대출부터 줄임
+ * @param parts 대출 구성 (한도 기준)
+ * @param need 빌려야 하는 돈
+ * @return 줄인 대출 구성 (원금 0 인 대출은 뺌)
+ */
+function fitParts(parts, need) {
+  let excess = parts.reduce((sum, p) => sum + p.principal, 0) - need;
+  const cuts = new Map();
+  [...parts].sort((a, b) => b.rate - a.rate).forEach(p => {
+    const cut = Math.max(0, Math.min(excess, p.principal));
+    cuts.set(p, cut);
+    excess -= cut;
+  });
+  return parts.map(p => ({ ...p, principal: p.principal - cuts.get(p) })).filter(p => p.principal > 0);
+}
+
+// 원리금균등 기준 첫해 월 상환액 — 신용대출 DSR 심사용
+const equalMonthly = (parts) => parts.reduce((sum, p) => sum + calcMonthlyPayment(p.principal, p.rate, p.term * 12), 0);
+// 부족분이 이보다 작으면 살 수 있는 것으로 봄 (만 원 미만 오차)
+const FEASIBLE_TOLERANCE = 1;
+
+/**
+ * 매수 총 소요자금 계산
+ * @param s 상태
+ * @return { applianceTotal, closingDetail, closingTotal, extraCostTotal, totalCost }
+ */
+function purchaseCosts(s) {
+  const applianceTotal = s.appliances.reduce((sum, a) => sum + (a.checked ? a.price : 0), 0);
+  const closingDetail = calculateClosingCosts(s.price, s.firstTimeTax, s.brokerVat);
+  const closingTotal = closingDetail.totalClosing;
+  const extraCostTotal = closingTotal + applianceTotal + s.interior;
+  return { applianceTotal, closingDetail, closingTotal, extraCostTotal, totalCost: s.price + extraCostTotal };
+}
+
+/**
+ * 상품 하나로 사는 자금 계획 — 보유 현금을 먼저 쓰고, 모자란 만큼 주담대(한도 안), 그래도 모자라면 신용대출
+ * @param s 상태
+ * @param product 상품 결과 (대상이 아니면 주담대 없이 계산)
+ * @param totalCost 총 소요자금
+ * @return { type, borrowerKey, parts, mortgage, rate, credit, shortfall, cashNeeded, isFeasible, blendedRate }
+ *   credit: { max, used, people } — max 는 주담대를 한도까지 받을 때 기준
+ *   cashNeeded: 주담대·신용대출을 최대로 받을 때 필요한 현금
+ */
+function planFunding(s, product, totalCost) {
+  const fullParts = product.eligible ? product.parts.filter(p => p.principal > 0) : [];
+  const fullMortgage = fullParts.reduce((sum, p) => sum + p.principal, 0);
+  const borrowerKey = product.borrowerKey || (s.salary1 > 0 ? 'salary1' : 'salary2');
+  // 신용대출은 주담대를 한도까지 쓴 뒤에만 필요하므로 한도 기준 상환액으로 여력 계산
+  const credit = evaluateCredit(s, equalMonthly(fullParts), borrowerKey);
+  const need = Math.max(0, totalCost - s.cash);
+  const parts = fitParts(fullParts, need);
+  const mortgage = parts.reduce((sum, p) => sum + p.principal, 0);
+  const creditUsed = Math.min(Math.max(0, need - mortgage), credit.max);
+  const shortfall = Math.max(0, need - mortgage - creditUsed);
+  const mortgageInterest = parts.reduce((sum, p) => sum + p.principal * p.rate, 0);
+  const borrowed = mortgage + creditUsed;
+  return {
+    type: product.type, borrowerKey, parts, mortgage,
+    rate: mortgage > 0 ? mortgageInterest / mortgage : null,
+    credit: { max: credit.max, used: creditUsed, people: allocateCredit(credit.people, creditUsed) },
+    shortfall,
+    cashNeeded: Math.max(0, totalCost - fullMortgage - credit.max),
+    isFeasible: shortfall < FEASIBLE_TOLERANCE,
+    // 첫해 이자 ÷ 빌린 돈 — 살 수 있는 조합끼리는 빌리는 총액이 같아 이자 부담 비교가 됨
+    blendedRate: borrowed > 0 ? (mortgageInterest + creditUsed * s.creditRate) / borrowed : 0
+  };
+}
+
+/**
+ * 추천 — 살 수 있는 조합 중 첫해 이자가 가장 적은 것, 없으면 부족분이 가장 작은 것
+ * @param plans 상품별 자금 계획 (대출 가능한 상품만)
+ * @param products 상품 결과 묶음
+ * @param need 빌려야 하는 돈
+ * @param creditOnly 주담대 없이 현금 + 신용대출로 사는 계획
+ * @return { recommended, alternative, cheaper, isFeasible, creditOnly } — 상품 키 또는 null
+ *   alternative: 추천이 신용대출을 쓸 때, 신용대출 없이 되는 것 중 최선
+ *   cheaper: 주담대 금리는 추천보다 낮지만 현금이 모자란 상품
+ *   creditOnly: 주담대 상품으로는 안 되고 신용대출만으로 될 때 그 계획 (아니면 null)
+ */
+function recommendPlan(plans, products, need, creditOnly) {
+  const list = LOAN_ORDER.map(k => plans[k]).filter(Boolean);
+  const byInterest = (a, b) => a.blendedRate - b.blendedRate;
+  const feasible = list.filter(p => p.isFeasible);
+  if (feasible.length === 0) {
+    // 주담대 계획은 신용대출만 쓰는 계획보다 늘 더 많이 빌림 — 신용대출만으로 되는 건 받을 주담대가 없을 때뿐
+    if (need > 0 && creditOnly.isFeasible) {
+      return { recommended: null, alternative: null, cheaper: null, isFeasible: true, creditOnly };
+    }
+    const closest = [...list].sort((a, b) => a.shortfall - b.shortfall || byInterest(a, b))[0];
+    return { recommended: closest ? closest.type : null, alternative: null, cheaper: null, isFeasible: need <= 0, creditOnly: null };
+  }
+  const best = [...feasible].sort(byInterest)[0];
+  const noCredit = best.credit.used > 0 ? feasible.filter(p => p.credit.used === 0).sort(byInterest)[0] : null;
+  const lowest = [...list].sort((a, b) => products[a.type].rate - products[b.type].rate)[0];
+  const isCheaper = !lowest.isFeasible && products[lowest.type].rate < products[best.type].rate;
+  return {
+    recommended: best.type,
+    alternative: noCredit ? noCredit.type : null,
+    cheaper: isCheaper ? lowest.type : null,
+    isFeasible: true,
+    creditOnly: null
+  };
+}
+
+// 주담대 없는 자금 계획용 빈 상품
+const NO_MORTGAGE = { type: null, eligible: false, parts: [], borrowerKey: null };
+
+/**
+ * 상품별 자금 계획과 추천 계산 — 최고 매매가 탐색에도 씀
+ * @param s 상태
+ * @return { costs, loans, plans, need, advice }
+ */
+function planPurchase(s) {
+  const costs = purchaseCosts(s);
+  const loans = evaluateLoans(s);
+  const plans = {};
+  LOAN_ORDER.forEach(type => {
+    const product = loans.products[type];
+    if (product.eligible && product.principal > 0) plans[type] = planFunding(s, product, costs.totalCost);
+  });
+  const need = Math.max(0, costs.totalCost - s.cash);
+  const creditOnly = planFunding(s, NO_MORTGAGE, costs.totalCost);
+  return { costs, loans, plans, need, advice: recommendPlan(plans, loans.products, need, creditOnly) };
+}
+
+// 매매가 입력 범위 (만 원) — 화면 입력·공유 링크 보정·최고 매매가 탐색 공용
+const PRICE_RANGE = { min: 10000, max: 90000, step: 100 };
+
+/**
+ * 보유 현금으로 살 수 있는 최고 매매가 탐색 (입력 범위 안, 100만 원 단위)
+ * ponytail: 위에서부터 차례로 확인 — 느려지면 이분 탐색 (가격이 낮을수록 가능해지는 단조 관계)
+ * @param s 상태
+ * @return 매매가 (범위 최솟값도 안 되면 null)
+ */
+function findAffordablePrice(s) {
+  for (let price = PRICE_RANGE.max; price >= PRICE_RANGE.min; price -= PRICE_RANGE.step) {
+    if (planPurchase({ ...s, price }).advice.isFeasible) return price;
+  }
+  return null;
 }
 
 /**
@@ -950,16 +1222,11 @@ function evaluateCredit(s, ctx, mortgageMonthly) {
  * @return 지표 묶음
  */
 function computeMetrics(s) {
-  const applianceTotal = s.appliances.reduce((sum, a) => sum + (a.checked ? a.price : 0), 0);
-  const closingDetail = calculateClosingCosts(s.price, s.firstTimeTax, s.brokerVat);
-  const closingTotal = closingDetail.totalClosing;
-  const extraCostTotal = closingTotal + applianceTotal + s.interior;
-  const totalCost = s.price + extraCostTotal;
-
-  const loans = evaluateLoans(s);
+  const { costs, loans, plans, need, advice } = planPurchase(s);
   const selected = loans.products[s.loanType] || loans.products.didimdol;
-  const parts = selected.eligible ? selected.parts : [];
-  const isGraduated = s.repayType === 'graduated' && selected.canGraduate;
+  const plan = plans[selected.type] || planFunding(s, selected, costs.totalCost);
+  const parts = plan.parts;
+  const isGraduated = s.repayType === 'graduated' && selected.canGraduate && parts.length > 0;
   const toSchedules = (graduated) => parts.map(p => buildLoanSchedule({
     principal: p.principal, years: p.term, rate: p.rate,
     rateAfter: p.rateAfter, changeYear: p.changeYear, graduated
@@ -968,37 +1235,40 @@ function computeMetrics(s) {
   const equalSchedules = isGraduated ? toSchedules(false) : schedules;
   const monthlyAt = (list, year) => list.reduce((sum, sc) => sum + (sc.monthlyByYear[year] || 0), 0);
 
-  const mortgageTotal = parts.reduce((sum, p) => sum + p.principal, 0);
+  const mortgageTotal = plan.mortgage;
   const maxTerm = parts.reduce((max, p) => Math.max(max, p.term), 0);
   const mortgageYear1Monthly = monthlyAt(schedules, 1);
   const mortgageYear5Monthly = monthlyAt(schedules, 5);
   const mortgageYear6Monthly = monthlyAt(schedules, 6);
   const equalMortgageYear1 = monthlyAt(equalSchedules, 1);
 
-  const credit = evaluateCredit(s, loans.ctx, equalMortgageYear1);
+  const credit = plan.credit;
   const creditMonthly = calcMonthlyPayment(credit.used, s.creditRate, POLICY.credit.months);
   const creditTotalInterest = Math.max(0, creditMonthly * POLICY.credit.months - credit.used);
-  const netCashNeeded = totalCost - mortgageTotal - credit.used;
   const totalInterest = schedules.reduce((sum, sc) => sum + sc.totalInterest, 0) + creditTotalInterest;
 
   // 심사 지표 — DTI: (주담대 + 다른 대출) ÷ 심사 소득, DSR: 신용대출까지 포함 ÷ 부부합산 소득
+  // DTI 주담대 상환액은 한도 산정과 같은 식 (체증식은 처음 금리로 첫 10년 평균), 신용대출 DSR 은 원금 ÷ 5년 + 이자
   // ponytail: DTI 는 다른 대출의 이자만 보지만 입력이 원리금이라 원리금 전체로 보수적으로 계산
+  const dtiMortgageMonthly = parts.reduce((sum, p) => sum + p.principal * dtiMonthlyPerPrincipal(p.rate, p.term, isGraduated), 0);
   const dtiIncome = selected.dtiIncome || loans.ctx.income;
-  const dti = dtiIncome > 0 ? (equalMortgageYear1 + s.debtMonthly) * 12 / dtiIncome : null;
+  const dti = dtiIncome > 0 ? (dtiMortgageMonthly + s.debtMonthly) * 12 / dtiIncome : null;
   const dsr = loans.ctx.income > 0
-    ? (equalMortgageYear1 + s.debtMonthly + creditMonthly) * 12 / loans.ctx.income
+    ? (equalMortgageYear1 + s.debtMonthly + creditDsrMonthly(credit.used, s.creditRate)) * 12 / loans.ctx.income
     : null;
 
   const net1 = estimateNetMonthly(s.salary1);
   const net2 = estimateNetMonthly(s.salary2);
 
   return {
-    applianceTotal, closingDetail, closingTotal, extraCostTotal, totalCost,
-    loans, selected, parts, schedules, maxTerm,
-    mortgageTotal, netCashNeeded,
+    ...costs,
+    loans, plans, advice, selected, plan, parts, schedules, maxTerm,
+    need, cashUsed: Math.min(s.cash, costs.totalCost),
+    mortgageTotal, credit, creditMonthly,
+    shortfall: plan.shortfall, cashNeeded: plan.cashNeeded,
+    affordablePrice: findAffordablePrice(s),
     isGraduated, equalFirst5Monthly: equalMortgageYear1 + creditMonthly,
     mortgageYear1Monthly, mortgageYear5Monthly, mortgageYear6Monthly,
-    credit, creditMonthly,
     monthlyFirstYearTotal: mortgageYear1Monthly + creditMonthly,
     monthlyYear5Total: mortgageYear5Monthly + creditMonthly,
     monthlyAfter5: mortgageYear6Monthly,
@@ -1027,9 +1297,9 @@ function sanitizeApplianceName(name) {
 // 공유 링크 — 기본값과 다른 항목만 짧은 키로 담음 (기본값을 바꾸면 생략된 항목의 의미도 바뀜)
 // [짧은 키, 최솟값, 최댓값, 정수 여부] — 화면 입력 보정에도 같은 범위 사용
 const SHARE_NUM_KEYS = {
-  price: ['p', 10000, 90000],
+  price: ['p', PRICE_RANGE.min, PRICE_RANGE.max],
   interior: ['i', 0, 5000],
-  credit: ['c', 0, 5000],
+  cash: ['cs', 0, 200000],
   creditRate: ['cr', 3.5, 8.0],
   bankRate: ['kr', 3.0, 7.0],
   salary1: ['s1', 0, 30000],
@@ -1043,7 +1313,9 @@ const SHARE_BOOL_KEYS = { firstTimeTax: 'ft', brokerVat: 'bv', newlywed: 'nw', n
 // 선택지 항목: [짧은 키, { 상태값: 코드 }] — 숫자 상태값(만기·청약)은 복원할 때 숫자로 되돌림
 const SHARE_CHOICE_KEYS = {
   loanType: ['t', { didimdol: 'd', mix: 'm', bogeum: 'b', newborn: 'n', bank: 'k' }],
-  region: ['rg', { seoul: 's', regulated: 'r', capital: 'c', other: 'o' }],
+  region: ['rg', {
+    seoul: 's', regulated: 'r', capital: 'c', capitalMid: 'c2', capitalOuter: 'c3', sejong: 'sj', metro: 'mt', other: 'o'
+  }],
   fundRateType: ['rt', { variable: 'v', fiveYear: '5', tenYear: 't', fixed: 'f' }],
   bankRateType: ['bt', { variable: 'v', mixed: 'm', periodic: 'p', fixed: 'f' }],
   repayType: ['r', { equal: 'e', graduated: 'g' }],
@@ -1054,7 +1326,8 @@ const APPLIANCE_PRICE_MAX = 1000;
 // 공유 링크 버전 — 표시가 없는 링크는 2026.12 이전 링크로 보고, 링크에 없는 항목을 당시 기본값으로 채움
 const SHARE_VERSION = '2';
 const LEGACY_LINK_DEFAULTS = { loanType: 'mix', creditRate: 4.7 };
-const LEGACY_ONLY_KEYS = ['dr', 'br', 'cp'];
+// 예전 링크에만 있던 키 — dr·br 금리, cp 수도권 여부, c 신용대출 금액 (지금은 자동 계산이라 무시)
+const LEGACY_ONLY_KEYS = ['dr', 'br', 'cp', 'c'];
 
 /**
  * 상태를 공유용 쿼리 문자열로 변환 (기본값과 같은 항목 생략)
