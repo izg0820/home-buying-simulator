@@ -10,7 +10,7 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <!-- calc.js 수정 시 v 값 올림 — Pages 캐시(10분) 때문에 새 index.html + 예전 calc.js 조합이 생기는 것 방지 -->
   <!-- ponytail: 수동 버전 관리. 파일이 늘면 빌드 단계에서 해시 붙이는 방식으로 -->
-  <script src="calc.js?v=4"></script>
+  <script src="calc.js?v=5"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+KR:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -101,7 +101,7 @@
     <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
       <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-sm">
         <div class="flex items-center justify-between">
-          <span class="text-xs font-semibold text-slate-500">① 총 주담대 한도</span>
+          <span class="text-xs font-semibold text-slate-500">① 주담대 (선택 상품)</span>
           <span id="ltvTopBadge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700">LTV -</span>
         </div>
         <div id="topMortgageDisplay" class="text-xl sm:text-2xl font-extrabold text-slate-900 mt-1.5">-</div>
@@ -141,11 +141,120 @@
       <!-- 좌측: 입력 패널 -->
       <div class="lg:col-span-7 space-y-5">
 
-        <!-- 1. 매매가격 & 부대비용 -->
+        <!-- 1. 소득 & 가구 -->
+        <section class="bg-white rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200/80">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+            <h2 class="text-base sm:text-lg font-bold text-slate-900 flex items-center gap-2">
+              <span class="w-6 h-6 rounded-lg bg-emerald-600 text-white text-xs font-bold flex items-center justify-center">1</span>
+              소득 및 가구 조건
+            </h2>
+            <span class="text-xs text-slate-500">무주택 · 생애최초 구입 기준</span>
+          </div>
+          <p class="text-xs text-slate-500 mb-4">이 조건으로 받을 수 있는 대출 상품·금리·한도를 먼저 판정합니다.</p>
+
+          <div class="bg-slate-50 rounded-xl p-4 border border-slate-200/70 space-y-3">
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label for="salary1Input" class="text-xs font-semibold text-slate-700">본인 세전 연소득</label>
+                <div class="flex items-center gap-1.5 mt-1">
+                  <input id="salary1Input" type="number" min="0" max="30000" step="100" value="4500"
+                    class="w-full text-right text-sm font-bold text-slate-900 bg-white border border-slate-200 rounded-lg px-2 py-1.5 focus:outline-none focus:border-indigo-500" />
+                  <span class="text-xs font-semibold text-slate-600 shrink-0">만 원</span>
+                </div>
+              </div>
+              <div>
+                <label for="salary2Input" class="text-xs font-semibold text-slate-700">배우자 세전 연소득</label>
+                <div class="flex items-center gap-1.5 mt-1">
+                  <input id="salary2Input" type="number" min="0" max="30000" step="100" value="3500"
+                    class="w-full text-right text-sm font-bold text-slate-900 bg-white border border-slate-200 rounded-lg px-2 py-1.5 focus:outline-none focus:border-indigo-500" />
+                  <span class="text-xs font-semibold text-slate-600 shrink-0">만 원</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div>
+                <label for="ageInput" class="text-xs font-semibold text-slate-700">본인 만 나이</label>
+                <div class="flex items-center gap-1.5 mt-1">
+                  <input id="ageInput" type="number" min="19" max="70" step="1" value="33"
+                    class="w-full text-right text-sm font-bold text-slate-900 bg-white border border-slate-200 rounded-lg px-2 py-1.5 focus:outline-none focus:border-indigo-500" />
+                  <span class="text-xs font-semibold text-slate-600 shrink-0">세</span>
+                </div>
+              </div>
+              <div>
+                <label for="childrenSelect" class="text-xs font-semibold text-slate-700">미성년 자녀</label>
+                <select id="childrenSelect"
+                  class="w-full mt-1 text-sm font-bold text-slate-900 bg-white border border-slate-200 rounded-lg px-2 py-1.5 focus:outline-none focus:border-indigo-500">
+                  <option value="0">없음</option>
+                  <option value="1">1명</option>
+                  <option value="2">2명</option>
+                  <option value="3">3명 이상</option>
+                </select>
+              </div>
+              <div>
+                <label for="netAssetInput" class="text-xs font-semibold text-slate-700">부부합산 순자산</label>
+                <div class="flex items-center gap-1.5 mt-1">
+                  <input id="netAssetInput" type="number" min="0" max="200000" step="500" value="20000"
+                    class="w-full text-right text-sm font-bold text-slate-900 bg-white border border-slate-200 rounded-lg px-2 py-1.5 focus:outline-none focus:border-indigo-500" />
+                  <span class="text-xs font-semibold text-slate-600 shrink-0">만</span>
+                </div>
+              </div>
+              <div>
+                <label for="debtMonthlyInput" class="text-xs font-semibold text-slate-700">다른 대출 월 상환</label>
+                <div class="flex items-center gap-1.5 mt-1">
+                  <input id="debtMonthlyInput" type="number" min="0" max="1000" step="5" value="0"
+                    class="w-full text-right text-sm font-bold text-slate-900 bg-white border border-slate-200 rounded-lg px-2 py-1.5 focus:outline-none focus:border-indigo-500" />
+                  <span class="text-xs font-semibold text-slate-600 shrink-0">만</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label for="regionSelect" class="text-xs font-semibold text-slate-700">주택 소재지</label>
+                <select id="regionSelect"
+                  class="w-full mt-1 text-sm font-bold text-slate-900 bg-white border border-slate-200 rounded-lg px-2 py-1.5 focus:outline-none focus:border-indigo-500">
+                  <option value="seoul">서울 (전역 규제지역)</option>
+                  <option value="regulated">경기 규제지역 (과천·광명·성남·수원 등 15곳)</option>
+                  <option value="capital">그 외 수도권 (인천·경기)</option>
+                  <option value="other">수도권 밖</option>
+                </select>
+              </div>
+              <div>
+                <label for="subscriptionSelect" class="text-xs font-semibold text-slate-700">청약저축 가입 (부부 중 긴 쪽)</label>
+                <select id="subscriptionSelect"
+                  class="w-full mt-1 text-sm font-bold text-slate-900 bg-white border border-slate-200 rounded-lg px-2 py-1.5 focus:outline-none focus:border-indigo-500">
+                  <option value="0">없음 · 5년 미만</option>
+                  <option value="5">5년 이상 (60회 이상)</option>
+                  <option value="10">10년 이상 (120회 이상)</option>
+                  <option value="15">15년 이상 (180회 이상)</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs pt-1">
+              <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+                <input id="chkNewlywed" type="checkbox" checked class="w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500 border-slate-300 cursor-pointer" />
+                <span class="font-medium text-slate-700">신혼가구 (혼인 7년 이내·3개월 내 결혼 예정)</span>
+              </label>
+              <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+                <input id="chkNewborn" type="checkbox" class="w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500 border-slate-300 cursor-pointer" />
+                <span class="font-medium text-slate-700">2년 내 출산·입양 (2023년 이후 출생)</span>
+              </label>
+            </div>
+            <p class="text-[10px] text-slate-400 leading-relaxed">
+              연소득은 원천징수 기준 세전 금액. 순자산은 부부 자산 합계 − 부채(기금 대출 심사 기준).
+              다른 대출 월 상환은 학자금·자동차 할부 등 기존 대출 원리금이며 DTI·DSR 심사에 들어갑니다.
+              자녀 수에는 신생아도 포함합니다.
+            </p>
+          </div>
+        </section>
+
+        <!-- 2. 매매가격 & 부대비용 -->
         <section class="bg-white rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200/80">
           <div class="flex items-center justify-between mb-4">
             <h2 class="text-base sm:text-lg font-bold text-slate-900 flex items-center gap-2">
-              <span class="w-6 h-6 rounded-lg bg-indigo-600 text-white text-xs font-bold flex items-center justify-center">1</span>
+              <span class="w-6 h-6 rounded-lg bg-indigo-600 text-white text-xs font-bold flex items-center justify-center">2</span>
               매매가격 및 부대비용
             </h2>
             <span class="text-xs text-slate-500">전용 85㎡ 이하 주택 기준</span>
@@ -166,7 +275,7 @@
               <div class="flex justify-between text-[11px] text-slate-400 mt-1">
                 <span>1억</span>
                 <span>3억</span>
-                <span>6억 (정책대출 상한)</span>
+                <span>6억 (디딤돌·보금자리 상한)</span>
                 <span>9억</span>
               </div>
             </div>
@@ -223,11 +332,113 @@
           </div>
         </section>
 
-        <!-- 2. 가전 & 인테리어 -->
+        <!-- 3. 대출 추천 & 조건 -->
+        <section class="bg-white rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200/80">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <h2 class="text-base sm:text-lg font-bold text-slate-900 flex items-center gap-2">
+              <span class="w-6 h-6 rounded-lg bg-emerald-600 text-white text-xs font-bold flex items-center justify-center">3</span>
+              대출 추천 및 조건
+            </h2>
+          </div>
+
+          <!-- 추천 (JS 렌더링) -->
+          <div id="recommendBox" class="mb-4 rounded-xl border p-4"></div>
+
+          <!-- 상품 비교 카드 (JS 렌더링) -->
+          <div id="productList" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mb-4"></div>
+
+          <!-- 선택 상품 한도·금리 산정 내역 (JS 렌더링) -->
+          <div id="loanDetail" class="bg-slate-50 rounded-xl p-4 border border-slate-200/70 mb-5 text-xs space-y-3"></div>
+
+          <!-- 만기·상환 방식·금리 유형 -->
+          <div class="bg-slate-50 rounded-xl p-4 border border-slate-200/70 space-y-4 mb-5">
+            <div>
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="text-xs font-bold text-slate-700">주담대 상환 만기</span>
+                <div class="inline-flex flex-wrap rounded-lg bg-slate-200/80 p-1 gap-0.5">
+                  <button type="button" data-term="10" class="term-btn px-2.5 py-1 rounded-md text-xs font-bold transition">10년</button>
+                  <button type="button" data-term="15" class="term-btn px-2.5 py-1 rounded-md text-xs font-bold transition">15년</button>
+                  <button type="button" data-term="20" class="term-btn px-2.5 py-1 rounded-md text-xs font-bold transition">20년</button>
+                  <button type="button" data-term="30" class="term-btn px-2.5 py-1 rounded-md text-xs font-bold transition">30년</button>
+                  <button type="button" data-term="40" class="term-btn px-2.5 py-1 rounded-md text-xs font-bold transition">40년</button>
+                  <button type="button" data-term="50" class="term-btn px-2.5 py-1 rounded-md text-xs font-bold transition">50년</button>
+                </div>
+              </div>
+              <p id="termHintText" class="text-[11px] text-slate-500 mt-1.5"></p>
+            </div>
+
+            <div class="pt-3 border-t border-slate-200/70">
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                <span class="text-xs font-bold text-slate-700">주담대 상환 방식</span>
+                <div class="inline-flex rounded-lg bg-slate-200/80 p-1">
+                  <button type="button" data-repay="equal" class="repay-btn px-3 py-1 rounded-md text-xs font-bold transition">원리금균등</button>
+                  <button type="button" data-repay="graduated" class="repay-btn px-3 py-1 rounded-md text-xs font-bold transition">체증식</button>
+                </div>
+              </div>
+              <p id="repayHintText" class="text-[11px] text-slate-500"></p>
+            </div>
+
+            <div id="fundRateTypeBox" class="pt-3 border-t border-slate-200/70">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <label for="fundRateTypeSelect" class="text-xs font-bold text-slate-700">디딤돌 금리 유형</label>
+                <select id="fundRateTypeSelect"
+                  class="text-xs font-bold text-slate-900 bg-white border border-slate-200 rounded-lg px-2 py-1.5 focus:outline-none focus:border-indigo-500">
+                  <option value="variable">변동 (국토부 고시)</option>
+                  <option value="fiveYear">5년 단위 변동 +0.1%p</option>
+                  <option value="tenYear">10년 고정 후 변동 +0.2%p</option>
+                  <option value="fixed">순수 고정 +0.3%p</option>
+                </select>
+              </div>
+              <p class="text-[11px] text-slate-500 mt-1.5">디딤돌 금리표는 변동금리 기준이고, 고정을 고르면 가산됩니다. 체증식은 순수 고정만 가능합니다.</p>
+            </div>
+
+            <div class="pt-3 border-t border-slate-200/70">
+              <div class="flex justify-between text-xs mb-1">
+                <span class="font-semibold text-slate-700">시중은행 주담대 금리 (직접 입력)</span>
+                <span id="bankRateDisplay" class="font-bold text-indigo-700">-</span>
+              </div>
+              <input id="bankRateRange" type="range" min="3.0" max="7.0" step="0.05" value="5.0" class="w-full" />
+              <p class="text-[11px] text-slate-500 mt-1">은행·신용점수마다 다릅니다(2026.10 은행 주담대 신규 평균 연 4.98%, 보도 기준). 시중은행 주담대와 신생아 특례 종료 후 금리(연소득 8,500만 초과) 계산에 씁니다.</p>
+              <div class="flex flex-wrap items-center justify-between gap-2 mt-2.5">
+                <label for="bankRateTypeSelect" class="text-xs font-bold text-slate-700">시중은행 금리 유형</label>
+                <select id="bankRateTypeSelect"
+                  class="text-xs font-bold text-slate-900 bg-white border border-slate-200 rounded-lg px-2 py-1.5 focus:outline-none focus:border-indigo-500">
+                  <option value="periodic">주기형 (5년마다 금리 변경)</option>
+                  <option value="mixed">혼합형 (5년 고정 후 변동)</option>
+                  <option value="variable">변동형</option>
+                  <option value="fixed">순수 고정형</option>
+                </select>
+              </div>
+              <p class="text-[11px] text-slate-500 mt-1.5">한도 심사(DSR) 때만 스트레스 금리가 붙습니다. 변동형이 가장 많이 붙고(수도권·규제지역 +3.0%p, 수도권 밖 +0.75%p) 고정 기간이 길수록 덜 붙습니다.</p>
+            </div>
+          </div>
+
+          <!-- 신용대출 -->
+          <div class="bg-indigo-50/50 rounded-xl p-4 border border-indigo-100 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-1">
+              <div>
+                <span class="text-sm font-bold text-slate-900">신용대출 (선택)</span>
+                <p class="text-[11px] text-slate-500">5년 원리금균등 상환 가정 · 주담대를 포함한 DSR 40%와 연소득 안에서만 나옵니다</p>
+              </div>
+              <span id="creditDisplay" class="text-base font-extrabold text-indigo-700">-</span>
+            </div>
+            <input id="creditRange" type="range" min="0" max="5000" step="100" value="2000" class="w-full" />
+            <div class="flex items-center justify-between pt-1">
+              <span class="text-xs text-slate-600">신용대출 예상 금리</span>
+              <div class="flex items-center gap-2">
+                <input id="creditRateRange" type="range" min="3.5" max="8.0" step="0.1" value="6.4" class="w-28 sm:w-36" />
+                <span id="creditRateDisplay" class="text-xs font-bold text-slate-800 w-11 text-right">-</span>
+              </div>
+            </div>
+            <p id="creditLimitText" class="text-[11px] font-semibold text-slate-600"></p>
+          </div>
+        </section>
+
+        <!-- 4. 가전 & 인테리어 -->
         <section class="bg-white rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200/80">
           <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
             <h2 class="text-base sm:text-lg font-bold text-slate-900 flex items-center gap-2">
-              <span class="w-6 h-6 rounded-lg bg-indigo-600 text-white text-xs font-bold flex items-center justify-center">2</span>
+              <span class="w-6 h-6 rounded-lg bg-indigo-600 text-white text-xs font-bold flex items-center justify-center">4</span>
               혼수가전 & 인테리어 예산
             </h2>
             <span id="applianceTotalDisplay" class="text-sm sm:text-base font-extrabold text-indigo-600">-</span>
@@ -267,129 +478,6 @@
               <button type="button" data-interior-preset="3500" class="interior-preset-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-white text-slate-700 border border-slate-200 hover:bg-slate-100 transition">
                 올수리 (3,500만)
               </button>
-            </div>
-          </div>
-        </section>
-
-        <!-- 3. 소득 & 대출 -->
-        <section class="bg-white rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200/80">
-          <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
-            <h2 class="text-base sm:text-lg font-bold text-slate-900 flex items-center gap-2">
-              <span class="w-6 h-6 rounded-lg bg-emerald-600 text-white text-xs font-bold flex items-center justify-center">3</span>
-              소득 및 대출 조건
-            </h2>
-          </div>
-
-          <!-- 소득 · 가구 조건 -->
-          <div class="bg-slate-50 rounded-xl p-4 border border-slate-200/70 space-y-3 mb-5">
-            <div class="grid grid-cols-2 gap-3">
-              <div>
-                <label for="salary1Input" class="text-xs font-semibold text-slate-700">본인 세전 연봉</label>
-                <div class="flex items-center gap-1.5 mt-1">
-                  <input id="salary1Input" type="number" min="0" max="30000" step="100" value="4500"
-                    class="w-full text-right text-sm font-bold text-slate-900 bg-white border border-slate-200 rounded-lg px-2 py-1.5 focus:outline-none focus:border-indigo-500" />
-                  <span class="text-xs font-semibold text-slate-600 shrink-0">만 원</span>
-                </div>
-              </div>
-              <div>
-                <label for="salary2Input" class="text-xs font-semibold text-slate-700">배우자 세전 연봉</label>
-                <div class="flex items-center gap-1.5 mt-1">
-                  <input id="salary2Input" type="number" min="0" max="30000" step="100" value="3500"
-                    class="w-full text-right text-sm font-bold text-slate-900 bg-white border border-slate-200 rounded-lg px-2 py-1.5 focus:outline-none focus:border-indigo-500" />
-                  <span class="text-xs font-semibold text-slate-600 shrink-0">만 원</span>
-                </div>
-              </div>
-            </div>
-            <div class="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs pt-1">
-              <label class="inline-flex items-center gap-2 cursor-pointer select-none">
-                <input id="chkNewlywed" type="checkbox" checked class="w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500 border-slate-300 cursor-pointer" />
-                <span class="font-medium text-slate-700">신혼가구 (혼인 7년 이내)</span>
-              </label>
-              <label class="inline-flex items-center gap-2 cursor-pointer select-none">
-                <input id="chkCapital" type="checkbox" checked class="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500 border-slate-300 cursor-pointer" />
-                <span class="font-medium text-slate-700">수도권·규제지역 (LTV 70%)</span>
-              </label>
-            </div>
-            <div id="eligibilityBox" class="hidden text-[11px] font-semibold px-3 py-2 rounded-lg bg-rose-50 text-rose-700 border border-rose-200"></div>
-          </div>
-
-          <!-- 주담대 상품 탭 -->
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 mb-5">
-            <button type="button" data-loan-type="mix" class="loan-type-btn tab-active p-3 rounded-xl border text-left transition">
-              <div class="text-xs font-bold opacity-85">옵션 A</div>
-              <div class="text-sm font-extrabold mt-0.5">디딤돌 + 보금자리 혼합</div>
-              <div class="text-[11px] mt-1 opacity-85">디딤돌 한도 + 남은 LTV는 보금자리</div>
-            </button>
-            <button type="button" data-loan-type="bogeum" class="loan-type-btn tab-inactive p-3 rounded-xl border text-left transition">
-              <div class="text-xs font-bold opacity-85">옵션 B</div>
-              <div class="text-sm font-extrabold mt-0.5">보금자리론 단독</div>
-              <div class="text-[11px] mt-1 opacity-85">디딤돌 자산기준 초과 시 · 최대 4.2억</div>
-            </button>
-            <button type="button" data-loan-type="didimdol" class="loan-type-btn tab-inactive p-3 rounded-xl border text-left transition">
-              <div class="text-xs font-bold opacity-85">옵션 C</div>
-              <div class="text-sm font-extrabold mt-0.5">디딤돌 단독</div>
-              <div class="text-[11px] mt-1 opacity-85">생애최초 2.4억 · 신혼 3.2억</div>
-            </button>
-          </div>
-
-          <!-- 만기·상환 방식·금리 -->
-          <div class="bg-slate-50 rounded-xl p-4 border border-slate-200/70 space-y-4 mb-5">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <span class="text-xs font-bold text-slate-700">주담대 상환 만기</span>
-              <div class="inline-flex rounded-lg bg-slate-200/80 p-1">
-                <button type="button" data-term="30" class="term-btn px-3 py-1 rounded-md text-xs font-bold bg-white text-indigo-700 shadow-sm transition">30년 만기</button>
-                <button type="button" data-term="40" class="term-btn px-3 py-1 rounded-md text-xs font-bold text-slate-600 transition">40년 만기</button>
-              </div>
-            </div>
-
-            <div class="pt-3 border-t border-slate-200/70">
-              <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
-                <div class="flex items-center gap-1.5">
-                  <span class="text-xs font-bold text-slate-700">주담대 상환 방식</span>
-                  <span id="repayBadge" class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-200 text-slate-600">보금자리론 단독 시 활성화</span>
-                </div>
-                <div class="inline-flex rounded-lg bg-slate-200/80 p-1">
-                  <button type="button" data-repay="equal" class="repay-btn px-3 py-1 rounded-md text-xs font-bold bg-white text-indigo-700 shadow-sm transition">원리금균등</button>
-                  <button type="button" data-repay="graduated" class="repay-btn px-3 py-1 rounded-md text-xs font-bold text-slate-600 transition">체증식 (만 40세 미만)</button>
-                </div>
-              </div>
-              <p id="repayHintText" class="text-[11px] text-slate-500"></p>
-            </div>
-
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
-              <div id="didimRateBox">
-                <div class="flex justify-between text-xs mb-1">
-                  <span class="font-semibold text-slate-700">디딤돌 금리</span>
-                  <span id="didimRateDisplay" class="font-bold text-emerald-700">-</span>
-                </div>
-                <input id="didimRateRange" type="range" min="2.80" max="4.50" step="0.05" value="3.80" class="w-full emerald-slider" />
-              </div>
-              <div id="bogeumRateBox">
-                <div class="flex justify-between text-xs mb-1">
-                  <span class="font-semibold text-slate-700">보금자리론 금리</span>
-                  <span id="bogeumRateDisplay" class="font-bold text-indigo-700">-</span>
-                </div>
-                <input id="bogeumRateRange" type="range" min="3.80" max="5.80" step="0.05" value="4.85" class="w-full" />
-              </div>
-            </div>
-          </div>
-
-          <!-- 신용대출 -->
-          <div class="bg-indigo-50/50 rounded-xl p-4 border border-indigo-100 space-y-3">
-            <div class="flex flex-wrap items-center justify-between gap-1">
-              <div>
-                <span class="text-sm font-bold text-slate-900">신용대출 (선택)</span>
-                <p class="text-[11px] text-slate-500">5년 원리금균등 상환 가정 · 신용대출은 DSR에 포함되어 주담대 한도에 영향을 줄 수 있음</p>
-              </div>
-              <span id="creditDisplay" class="text-base font-extrabold text-indigo-700">-</span>
-            </div>
-            <input id="creditRange" type="range" min="0" max="5000" step="100" value="2000" class="w-full" />
-            <div class="flex items-center justify-between pt-1">
-              <span class="text-xs text-slate-600">신용대출 예상 금리</span>
-              <div class="flex items-center gap-2">
-                <input id="creditRateRange" type="range" min="3.5" max="6.5" step="0.1" value="4.7" class="w-28 sm:w-36" />
-                <span id="creditRateDisplay" class="text-xs font-bold text-slate-800 w-11 text-right">-</span>
-              </div>
             </div>
           </div>
         </section>
@@ -457,8 +545,8 @@
               </div>
             </div>
             <div class="mt-2 pt-2 border-t border-slate-200/60 flex justify-between text-[11px] text-slate-600">
-              <span>5년 차(신용종료 직전): <strong id="year5MonthlyText" class="text-slate-800">-</strong></span>
-              <span>6년 차(주담대 단독): <strong id="year6MonthlyText" class="text-indigo-700">-</strong></span>
+              <span>5년 차: <strong id="year5MonthlyText" class="text-slate-800">-</strong></span>
+              <span>6년 차: <strong id="year6MonthlyText" class="text-indigo-700">-</strong></span>
             </div>
           </div>
 
@@ -501,6 +589,17 @@
                 <div id="ratioAfter5Bar" class="bg-emerald-500 h-full rounded-full transition-all duration-300" style="width: 0%"></div>
               </div>
             </div>
+
+            <div class="pt-2 border-t border-slate-200/70 space-y-1 text-[11px]">
+              <div class="flex justify-between">
+                <span class="text-slate-600">DTI <span class="text-slate-400">(주담대+다른 대출 ÷ 심사 소득)</span></span>
+                <strong id="dtiText" class="text-slate-900">-</strong>
+              </div>
+              <div class="flex justify-between">
+                <span class="text-slate-600">DSR <span class="text-slate-400">(신용대출까지 ÷ 부부 소득)</span></span>
+                <strong id="dsrText" class="text-slate-900">-</strong>
+              </div>
+            </div>
           </div>
 
           <div class="flex justify-between items-center text-xs text-slate-500 mt-3 pt-3 border-t border-slate-100">
@@ -526,14 +625,20 @@
     <footer class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/80 text-[11px] leading-relaxed text-slate-500 space-y-2">
       <p class="font-bold text-slate-700 text-xs">참고용 추정치입니다</p>
       <p>
-        실제 대출 가능액과 금리는 금융기관 심사(DTI·DSR, 신용, 순자산, 주택 수, 담보평가액)에 따라 달라지고,
-        세액은 관할 지자체 신고 기준으로 확정됩니다. 이 계산 결과를 대출·매수 결정의 근거로 쓰지 마세요.
+        실제 대출 가능액과 금리는 담보평가액(KB시세 등), 신용, 주택 수, 금융기관 심사에 따라 달라지고,
+        세액은 관할 지자체 신고 기준으로 확정됩니다. 이 계산 결과를 대출·매수 결정의 유일한 근거로 쓰지 마세요.
       </p>
       <ul class="list-disc pl-4 space-y-0.5">
-        <li>정책 기준: <span id="policyAsOfText">2026.12</span> 웹 자료 기준. 신청 전에 주택도시기금(기금e든든)과 한국주택금융공사 공고로 다시 확인하세요.</li>
-        <li>디딤돌 한도 생애최초 2.4억·신혼 3.2억, 보금자리론 생애최초 4.2억, 대상 주택 6억 이하, 부부합산 소득 생애최초 7,000만·신혼 8,500만 이하로 계산합니다. 보금자리론 신혼은 합산을 넘어도 부부 중 1명(소득 있음)이 7,000만 이하면 그 배우자 명의로 가능한 것으로 봅니다(2026.10.19 개편). 순자산 기준은 반영하지 않습니다.</li>
+        <li>정책 기준: <span id="policyAsOfText">2026.12</span>. 주택도시기금 상품 안내·공지, 한국주택금융공사 보도자료·FAQ, 금융위원회 보도자료를 2026.12.8에 확인했습니다. 신청 전에 기금e든든과 한국주택금융공사 공고로 다시 확인하세요.</li>
+        <li>전제: 부부 모두 무주택인 생애최초 구입, 전용 85㎡ 이하 아파트, 매매가 = 담보평가액.</li>
+        <li>디딤돌: 소득구간·만기별 금리표(2025.3.24 시행), 우대금리 상한, 순자산 5.11억, 수도권 아파트 방공제(서울 5,500만·그 외 수도권 4,800만 근사)를 반영합니다. 신혼은 신혼부부전용 구입자금으로 계산합니다.</li>
+        <li>보금자리론: 2026.12 아낌e 고정금리, 규제지역 +0.2%p(언론 보도 기준), 신혼 1인 소득 특례(2026.10.19)를 반영합니다. 디딤돌과 함께 받으면 디딤돌 1순위·보금자리 2순위로 남은 LTV·DTI만큼 계산합니다.</li>
+        <li>신생아 특례: 특례금리 5년이 끝나면 금리가 오르는 것(연소득 8,500만 초과는 시중은행 금리 연동)을 상환액에 반영합니다.</li>
+        <li>시중은행 주담대: DSR 40%를 스트레스 금리(변동형 수도권·규제지역 +3.0%p, 수도권 밖 +0.75%p, 혼합형·주기형은 고정 기간 비중만큼 줄여 적용)로 심사하고, 최대 6억·수도권 만기 30년 이내로 계산합니다. 금리는 직접 입력한 값이고 은행별 심사 기준은 반영하지 않습니다.</li>
+        <li>신용대출: 주담대 원리금(정책대출 포함)을 더한 DSR 40%와 연소득 안에서만 계산합니다. 5년 원리금균등 상환을 가정합니다.</li>
+        <li>DTI의 다른 대출은 실제 심사(이자만)와 달리 원리금 전체로 계산해 보수적입니다. 1인 소득 특례에서도 다른 대출은 모두 명의자 부채로 봅니다.</li>
         <li>세후 실수령은 4대보험과 근로소득세를 본인 1인 공제 기준으로 추정한 값이라 실제와 다를 수 있습니다.</li>
-        <li>체증식 상환은 근사 모델이고, 등기비(채권 할인·법무사 보수)도 근사치입니다.</li>
+        <li>체증식 상환은 원금 상환액이 매년 (금리 + 2%p)씩 늘어나는 근사 모델(30·40년만)이고, 등기비(채권 할인·법무사 보수)도 근사치입니다.</li>
       </ul>
     </footer>
   </main>
@@ -585,17 +690,24 @@
       firstTimeTax: true,
       brokerVat: true,
       interior: 0,
-      loanType: 'mix',     // 'mix' | 'bogeum' | 'didimdol'
-      repayType: 'equal',  // 'equal' | 'graduated'
+      loanType: 'didimdol',     // LOAN_ORDER 중 하나 — 'newborn' | 'didimdol' | 'mix' | 'bogeum' | 'bank'
+      repayType: 'equal',       // 'equal' | 'graduated'
       term: 30,
-      didimRate: 3.80,
-      bogeumRate: 4.85,
+      fundRateType: 'variable', // 'variable' | 'fiveYear' | 'tenYear' | 'fixed'
+      subscription: 0,          // 청약저축 가입 연수 구간 0 | 5 | 10 | 15
+      bankRate: 5.0,            // 2026.10 예금은행 주담대 신규취급 평균 4.98% [기사]
+      bankRateType: 'periodic', // 'variable' | 'mixed' | 'periodic' | 'fixed'
       credit: 2000,
-      creditRate: 4.7,
+      creditRate: 6.4,          // 2026.10 일반신용대출 평균 6.43% [기사]
       salary1: 4500,
       salary2: 3500,
+      age: 33,
+      children: 0,
+      netAsset: 20000,
+      debtMonthly: 0,
       newlywed: true,
-      capital: true
+      newborn: false,
+      region: 'seoul'           // 'seoul' | 'regulated'(경기 규제지역) | 'capital' | 'other'
     };
 
     /**
@@ -717,80 +829,242 @@
       $('chkBrokerVat').checked = state.brokerVat;
       $('interiorRange').value = state.interior;
       $('interiorInput').value = state.interior;
-      $('didimRateRange').value = state.didimRate;
-      $('bogeumRateRange').value = state.bogeumRate;
+      $('bankRateRange').value = state.bankRate;
+      $('bankRateTypeSelect').value = state.bankRateType;
       $('creditRange').value = state.credit;
       $('creditRateRange').value = state.creditRate;
       $('salary1Input').value = state.salary1;
       $('salary2Input').value = state.salary2;
+      $('ageInput').value = state.age;
+      $('childrenSelect').value = String(state.children);
+      $('netAssetInput').value = state.netAsset;
+      $('debtMonthlyInput').value = state.debtMonthly;
+      $('regionSelect').value = state.region;
+      $('subscriptionSelect').value = String(state.subscription);
+      $('fundRateTypeSelect').value = state.fundRateType;
       $('chkNewlywed').checked = state.newlywed;
-      $('chkCapital').checked = state.capital;
+      $('chkNewborn').checked = state.newborn;
 
       document.querySelectorAll('.interior-preset-btn').forEach(btn => {
         btn.className = Number(btn.dataset.interiorPreset) === state.interior
           ? 'interior-preset-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-indigo-600 text-white transition'
           : 'interior-preset-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-white text-slate-700 border border-slate-200 hover:bg-slate-100 transition';
       });
+    }
 
-      document.querySelectorAll('.loan-type-btn').forEach(btn => {
-        btn.className = `loan-type-btn p-3 rounded-xl border text-left transition ${
-          btn.dataset.loanType === state.loanType ? 'tab-active' : 'tab-inactive'
-        }`;
-      });
+    /**
+     * 요소 생성 후 부모에 붙임 — 문구는 textContent 로만 넣음
+     * @param parent 부모 요소
+     * @param tag 태그 이름
+     * @param className 클래스
+     * @param text 문구 (생략 가능)
+     * @return 생성한 요소
+     */
+    function el(parent, tag, className, text) {
+      const node = document.createElement(tag);
+      if (className) node.className = className;
+      if (text !== undefined) node.textContent = text;
+      parent.appendChild(node);
+      return node;
+    }
 
-      document.querySelectorAll('.term-btn').forEach(btn => {
-        btn.className = Number(btn.dataset.term) === state.term
-          ? 'term-btn px-3 py-1 rounded-md text-xs font-bold bg-white text-indigo-700 shadow-sm transition'
-          : 'term-btn px-3 py-1 rounded-md text-xs font-bold text-slate-600 transition';
-      });
+    const rateText = (rate) => `연 ${rate.toFixed(2)}%`;
+    const signedPp = (v) => `${v > 0 ? '+' : '−'}${Math.abs(v).toFixed(2)}%p`;
 
-      const isBogeumOnly = state.loanType === 'bogeum';
-      if (!isBogeumOnly) state.repayType = 'equal';
+    // 상품의 첫해 월 상환액 (원리금균등 기준)
+    function firstMonthly(product) {
+      return product.parts.reduce((sum, p) => sum + calcMonthlyPayment(p.principal, p.rate, p.term * 12), 0);
+    }
 
-      const repayBadge = $('repayBadge');
-      const repayHint = $('repayHintText');
-      if (isBogeumOnly) {
-        repayBadge.textContent = '체증식 선택 가능';
-        repayBadge.className = 'text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800';
-        repayHint.textContent = state.repayType === 'graduated'
-          ? '체증식 적용 중: 초기 납입액이 낮고 매년 상환액이 늘어납니다.'
-          : '만 40세 미만이면 체증식으로 초기 월 납입액을 낮출 수 있습니다.';
-      } else {
-        repayBadge.textContent = '보금자리론 단독 시 활성화';
-        repayBadge.className = 'text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-200 text-slate-500';
-        repayHint.textContent = '디딤돌이 포함되면 원리금균등으로 계산합니다. 체증식은 옵션 B에서 선택할 수 있습니다.';
+    // 상품의 적용 만기 문구
+    function termText(product) {
+      return `${[...new Set(product.parts.map(p => p.term))].join('·')}년`;
+    }
+
+    // 혼합 상품의 구성 대출 짧은 이름
+    function partName(product, part) {
+      if (product.parts.length === 1) return product.label;
+      return part.key === 'bogeum' ? '보금자리' : product.label.split(' + ')[0];
+    }
+
+    // 추천 상자 갱신
+    function renderRecommendation(m) {
+      const box = $('recommendBox');
+      const { products, recommended, alternative } = m.loans;
+      box.textContent = '';
+      if (!recommended) {
+        box.className = 'mb-4 rounded-xl border p-4 bg-rose-50 border-rose-200 text-rose-800';
+        el(box, 'p', 'text-sm font-bold', '지금 조건으로 받을 수 있는 주택담보대출이 없습니다');
+        el(box, 'p', 'text-[11px] mt-1', '소득이 없거나 다른 대출 상환액이 커서 DTI·DSR 여력이 없습니다. 아래 상품별 사유를 확인하세요.');
+        return;
       }
 
-      document.querySelectorAll('.repay-btn').forEach(btn => {
-        const btnType = btn.dataset.repay;
-        if (btnType === 'graduated' && !isBogeumOnly) {
-          btn.disabled = true;
-          btn.className = 'repay-btn px-3 py-1 rounded-md text-xs font-bold text-slate-400 opacity-50 cursor-not-allowed transition';
+      const rec = products[recommended];
+      box.className = 'mb-4 rounded-xl border p-4 bg-emerald-50/70 border-emerald-200';
+      const head = el(box, 'div', 'flex flex-wrap items-center gap-2');
+      el(head, 'span', 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-600 text-white', '추천');
+      el(head, 'span', 'text-sm sm:text-base font-extrabold text-slate-900', rec.label);
+      el(box, 'p', 'text-sm font-bold text-emerald-900 mt-1.5',
+        `${rateText(rec.rate)} · 최대 ${formatManwon(rec.principal)} · 첫해 월 ${won(firstMonthly(rec))} 원 (${termText(rec)})`);
+      el(box, 'p', 'text-[11px] text-emerald-800 mt-1',
+        `자격이 되는 상품 중 금리가 가장 낮습니다. 한도는 ${rec.binding} 기준입니다.`);
+
+      if (alternative) {
+        const alt = products[alternative];
+        el(box, 'p', 'text-[11px] text-slate-700 mt-1.5 pt-1.5 border-t border-emerald-200/70',
+          `현금이 부족하면 ${alt.label}: 대출 +${formatManwon(alt.principal - rec.principal, false)}, ${rateText(alt.rate)}, 첫해 월 ${won(firstMonthly(alt))} 원`);
+      }
+      if (state.loanType !== recommended) {
+        const btn = el(box, 'button', 'mt-2.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 text-white hover:bg-emerald-700 transition', '추천 상품으로 계산');
+        btn.type = 'button';
+        btn.dataset.applyLoan = recommended;
+      }
+    }
+
+    // 상품 비교 카드 갱신
+    function renderProductList(m) {
+      const list = $('productList');
+      list.textContent = '';
+      LOAN_ORDER.forEach(type => {
+        const p = m.loans.products[type];
+        const isSelected = state.loanType === type;
+        const isUsable = p.eligible && p.principal > 0;
+        const card = el(list, 'button', `text-left p-3 rounded-xl border transition ${
+          isSelected ? 'border-indigo-500 ring-2 ring-indigo-200 bg-indigo-50/60' : 'border-slate-200 bg-white hover:bg-slate-50'
+        }`);
+        card.type = 'button';
+        card.dataset.loanType = type;
+
+        const head = el(card, 'div', 'flex items-center justify-between gap-2');
+        el(head, 'span', `text-sm font-bold ${isUsable ? 'text-slate-900' : 'text-slate-500'}`, p.label);
+        if (m.loans.recommended === type) {
+          el(head, 'span', 'shrink-0 text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-600 text-white', '추천');
+        } else if (!isUsable) {
+          el(head, 'span', 'shrink-0 text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-500', '대상 아님');
+        }
+
+        if (!isUsable) {
+          el(card, 'p', 'text-[11px] text-rose-700 mt-1', p.reasons.slice(0, 2).join(' · ') || '한도 0원 — DTI·DSR 여력 없음');
           return;
         }
-        btn.disabled = false;
-        btn.className = state.repayType === btnType
-          ? 'repay-btn px-3 py-1 rounded-md text-xs font-bold bg-white text-indigo-700 shadow-sm transition'
-          : 'repay-btn px-3 py-1 rounded-md text-xs font-bold text-slate-600 hover:text-slate-900 transition';
+        el(card, 'p', 'text-base font-extrabold text-slate-900 mt-1', formatManwon(p.principal));
+        el(card, 'p', 'text-[11px] text-slate-600',
+          `${rateText(p.rate)}${p.parts.length > 1 ? '(가중)' : ''} · 첫해 월 ${won(firstMonthly(p))} · ${termText(p)}`);
+        el(card, 'p', 'text-[11px] text-slate-500', `한도 기준 ${p.binding}`);
+      });
+    }
+
+    // 선택 상품의 한도·금리 산정 내역 갱신
+    function renderLoanDetail(m) {
+      const box = $('loanDetail');
+      const sel = m.selected;
+      box.textContent = '';
+      el(box, 'p', 'text-xs font-bold text-slate-800', `${sel.label} 심사 내역`);
+
+      if (!sel.eligible) {
+        const ul = el(box, 'ul', 'space-y-0.5 text-rose-700');
+        sel.reasons.forEach(r => el(ul, 'li', '', `• ${r}`));
+        return;
+      }
+
+      const limitBox = el(box, 'div', 'space-y-1');
+      el(limitBox, 'p', 'text-[11px] font-semibold text-slate-500', '한도 산정 — 가장 작은 값 적용');
+      if (sel.parts.length > 1) {
+        const fund = sel.parts[0];
+        const row = el(limitBox, 'div', 'flex justify-between gap-2');
+        el(row, 'span', 'text-slate-600', `1순위 ${partName(sel, fund)} (별도 심사)`);
+        el(row, 'span', 'font-bold text-slate-900', formatManwon(fund.principal));
+      }
+      sel.limits.forEach(l => {
+        const isBinding = l.label === sel.binding;
+        const row = el(limitBox, 'div', 'flex justify-between gap-2');
+        el(row, 'span', isBinding ? 'font-semibold text-indigo-700' : 'text-slate-600', `${l.label}${isBinding ? ' ← 적용' : ''}`);
+        el(row, 'span', isBinding ? 'font-bold text-indigo-700' : 'text-slate-700',
+          Number.isFinite(l.value) ? formatManwon(Math.max(0, l.value)) : '제한 없음');
       });
 
-      const dim = ['opacity-40', 'pointer-events-none'];
-      $('didimRateBox').classList.toggle(dim[0], state.loanType === 'bogeum');
-      $('didimRateBox').classList.toggle(dim[1], state.loanType === 'bogeum');
-      $('bogeumRateBox').classList.toggle(dim[0], state.loanType === 'didimdol');
-      $('bogeumRateBox').classList.toggle(dim[1], state.loanType === 'didimdol');
+      const rateBox = el(box, 'div', 'space-y-1 pt-2 border-t border-slate-200/70');
+      el(rateBox, 'p', 'text-[11px] font-semibold text-slate-500', '금리 산정');
+      sel.parts.forEach(part => {
+        if (sel.parts.length > 1) el(rateBox, 'p', 'font-semibold text-slate-700', `${partName(sel, part)} · ${part.term}년`);
+        const baseRow = el(rateBox, 'div', 'flex justify-between gap-2');
+        el(baseRow, 'span', 'text-slate-600', part.key === 'bank' ? '입력한 시중은행 금리' : `기본금리 (${part.term}년)`);
+        el(baseRow, 'span', 'text-slate-700', `${part.baseRate.toFixed(2)}%`);
+        part.items.forEach(it => {
+          const row = el(rateBox, 'div', 'flex justify-between gap-2');
+          el(row, 'span', 'text-slate-600', it.label);
+          el(row, 'span', it.value < 0 ? 'text-emerald-700' : 'text-rose-700', signedPp(it.value));
+        });
+        const total = el(rateBox, 'div', 'flex justify-between gap-2 font-bold');
+        el(total, 'span', 'text-slate-800', '적용 금리');
+        el(total, 'span', 'text-indigo-700', `${part.rate.toFixed(2)}%`);
+        if (part.rateAfter !== null) {
+          const after = el(rateBox, 'div', 'flex justify-between gap-2');
+          el(after, 'span', 'text-amber-700', `${part.changeYear + 1}년 차부터`);
+          el(after, 'span', 'font-bold text-amber-700', `${part.rateAfter.toFixed(2)}%`);
+        }
+      });
+
+      if (sel.notes.length > 0) {
+        const ul = el(box, 'ul', 'space-y-0.5 pt-2 border-t border-slate-200/70 text-[11px] text-amber-800');
+        sel.notes.forEach(n => el(ul, 'li', '', `• ${n}`));
+      }
+    }
+
+    const PILL_ON = 'bg-white text-indigo-700 shadow-sm';
+    const PILL_OFF = 'text-slate-600 hover:text-slate-900';
+    const PILL_DISABLED = 'text-slate-400 opacity-50 cursor-not-allowed';
+
+    // 만기·상환 방식·금리 유형 조작부 갱신 — 선택 상품이 허용하는 것만 활성화
+    function renderLoanControls(m) {
+      const sel = m.selected;
+      const allowedTerms = sel.eligible ? sel.terms : [];
+      const appliedTerms = m.parts.map(p => p.term);
+      document.querySelectorAll('.term-btn').forEach(btn => {
+        const term = Number(btn.dataset.term);
+        const isAllowed = allowedTerms.length === 0 || allowedTerms.includes(term);
+        const isActive = appliedTerms.length > 0 ? appliedTerms.includes(term) : term === state.term;
+        btn.disabled = !isAllowed;
+        btn.className = `term-btn px-2.5 py-1 rounded-md text-xs font-bold transition ${
+          !isAllowed ? PILL_DISABLED : isActive ? PILL_ON : PILL_OFF
+        }`;
+      });
+      let termHint = '만기가 길수록 월 상환액은 줄고 총이자는 늘어납니다.';
+      if (m.parts.length > 1 && new Set(appliedTerms).size > 1) {
+        termHint = `적용 만기: ${m.parts.map(p => `${partName(sel, p)} ${p.term}년`).join(' · ')} (기금 대출은 최장 30년)`;
+      } else if (m.parts.length > 0 && appliedTerms[0] !== state.term) {
+        termHint = `${sel.label}은(는) ${state.term}년 만기를 쓸 수 없어 ${appliedTerms[0]}년으로 계산합니다.`;
+      }
+      $('termHintText').textContent = termHint;
+
+      const canGraduate = sel.eligible && sel.canGraduate;
+      document.querySelectorAll('.repay-btn').forEach(btn => {
+        const isGraduatedBtn = btn.dataset.repay === 'graduated';
+        const isAllowed = !isGraduatedBtn || canGraduate;
+        const isActive = isGraduatedBtn === m.isGraduated;
+        btn.disabled = !isAllowed;
+        btn.className = `repay-btn px-3 py-1 rounded-md text-xs font-bold transition ${
+          !isAllowed ? PILL_DISABLED : isActive ? PILL_ON : PILL_OFF
+        }`;
+      });
+      let repayHint;
+      if (m.isGraduated) repayHint = '체증식 적용 중: 초기 월 상환액이 낮고 해마다 늘어납니다.';
+      else if (canGraduate) repayHint = '만 40세 미만이라 체증식으로 초기 월 상환액을 낮출 수 있습니다.';
+      else repayHint = `체증식 불가 — ${sel.graduateNote || '선택한 상품이 대상이 아님'}. 원리금균등으로 계산합니다.`;
+      $('repayHintText').textContent = repayHint;
+
+      const usesDidim = sel.type === 'didimdol' || (sel.type === 'mix' && sel.label.startsWith('디딤돌'));
+      $('fundRateTypeBox').classList.toggle('hidden', !usesDidim);
     }
 
     // 대출 구성 설명 문구 생성
     function describeLoan(m) {
-      if (m.mortgageTotal === 0) return '정책대출 대상 아님';
-      if (state.loanType === 'mix') {
-        if (m.didimPrincipal === 0) return `보금자리 ${formatManwon(m.bogeumPrincipal, false)} (디딤돌 대상 아님)`;
-        if (m.bogeumPrincipal === 0) return `디딤돌 ${formatManwon(m.didimPrincipal, false)} (보금자리 대상 아님)`;
-        return `디딤돌 ${formatManwon(m.didimPrincipal, false)} + 보금자리 ${formatManwon(m.bogeumPrincipal, false)}`;
+      const sel = m.selected;
+      if (m.mortgageTotal === 0) return `${sel.label} 대상 아님`;
+      if (m.parts.length > 1) {
+        return m.parts.map(p => `${partName(sel, p)} ${formatManwon(p.principal, false)}`).join(' + ');
       }
-      if (state.loanType === 'bogeum') return `보금자리론 단독 (${m.isGraduated ? '체증식' : '원리금균등'})`;
-      return `디딤돌 단독 (한도 ${formatManwon(m.didimLimit, false)})`;
+      return `${sel.label} ${rateText(sel.rate)}${m.isGraduated ? ' · 체증식' : ''}`;
     }
 
     // 소득 대비 비율 바 갱신
@@ -805,32 +1079,60 @@
       $(barId).style.width = `${Math.min(100, ratio)}%`;
     }
 
+    // 6년 차 문구 — 신용대출 완제·특례금리 종료가 겹치는 시점
+    function year6Label(m) {
+      const changes = [];
+      if (m.credit.used > 0) changes.push('신용 완제');
+      if (m.parts.some(p => p.rateAfter !== null)) changes.push('특례금리 종료');
+      return changes.length > 0 ? `6년 차(${changes.join('·')} 후)` : '6년 차';
+    }
+
+    // 신용대출 가능액 안내 갱신
+    function renderCreditLimit(m) {
+      const node = $('creditLimitText');
+      const { max, used, binding } = m.credit;
+      if (max <= 0) {
+        node.textContent = `지금 조건에서는 신용대출 불가 — ${binding} 여력 없음`;
+        node.className = 'text-[11px] font-semibold text-rose-700';
+      } else if (state.credit > used) {
+        node.textContent = `입력 ${formatManwon(state.credit, false)} 중 ${formatManwon(used, false)}까지만 가능 — ${binding} 상한`;
+        node.className = 'text-[11px] font-semibold text-rose-700';
+      } else {
+        node.textContent = `최대 ${formatManwon(max, false)}까지 가능 (${binding} 기준)`;
+        node.className = 'text-[11px] font-semibold text-slate-600';
+      }
+    }
+
+    // 심사 비율 갱신 — DTI 는 정책대출 상한, DSR 은 은행권 상한 (정책대출은 신용대출 심사에만 쓰임)
+    function renderReviewRatios(m) {
+      const pct = (r) => `${(r * 100).toFixed(1)}%`;
+      const isBank = m.selected.type === 'bank';
+      if (m.dti === null) $('dtiText').textContent = '소득 없음';
+      else $('dtiText').textContent = isBank ? `${pct(m.dti)} (은행은 DSR로 심사)` : `${pct(m.dti)} / 상한 ${pct(POLICY.dtiCap)}`;
+      if (m.dsr === null) {
+        $('dsrText').textContent = '소득 없음';
+        return;
+      }
+      const isPolicyOver = !isBank && m.dsr > POLICY.bank.dsrCap;
+      $('dsrText').textContent = `${pct(m.dsr)} / 상한 ${pct(POLICY.bank.dsrCap)}${isPolicyOver ? ' (정책대출은 미적용)' : ''}`;
+    }
+
     // 화면 전체 갱신
     function recalculateAndRender() {
       const m = computeMetrics(state);
       const cd = m.closingDetail;
-      const ltvPct = `${Math.round(m.ltvRate * 100)}%`;
+      const creditUsed = m.credit.used;
+      const ltvPct = `${Math.round(m.loans.ctx.ltvRate * 100)}%`;
       const actualLtv = state.price > 0 ? ((m.mortgageTotal / state.price) * 100).toFixed(1) : '0';
+      const label6 = year6Label(m);
 
       $('priceEokDisplay').textContent = `(${formatManwon(state.price, false)})`;
 
-      // 자격 경고
-      const box = $('eligibilityBox');
-      const notes = [...m.eligibility.reasons];
-      const borrowerKey = m.eligibility.bogeumSingleIncome;
-      if (borrowerKey && m.bogeumPrincipal > 0) {
-        const who = borrowerKey === 'salary1' ? '본인' : '배우자';
-        notes.push(`보금자리론은 ${who}(연 ${state[borrowerKey].toLocaleString()}만) 명의로 신청 시 가능 — 부부 중 1인 7,000만 이하 신혼 특례. 한도는 ${who} 소득 기준 DTI 심사로 더 작아질 수 있음`);
-      }
-      box.classList.toggle('hidden', notes.length === 0);
-      box.className = `${notes.length === 0 ? 'hidden ' : ''}text-[11px] font-semibold px-3 py-2 rounded-lg border ${
-        m.eligibility.reasons.length > 0 ? 'bg-rose-50 text-rose-700 border-rose-200' : 'bg-amber-50 text-amber-800 border-amber-200'
-      }`;
-      box.textContent = '';
-      notes.forEach((n, i) => {
-        if (i > 0) box.appendChild(document.createElement('br'));
-        box.appendChild(document.createTextNode(`• ${n}`));
-      });
+      // 대출 추천·상품 비교·심사 내역·조작부
+      renderRecommendation(m);
+      renderProductList(m);
+      renderLoanDetail(m);
+      renderLoanControls(m);
 
       // 부대비용
       $('closingTotalDisplay').textContent = `약 ${cd.totalClosing.toLocaleString()}만 원`;
@@ -847,10 +1149,10 @@
       $('regSubNote').textContent = `법무사 ${cd.lawyerFee}만+채권 ${cd.bondDiscount}만+인지 ${cd.stampTax}만`;
 
       $('applianceTotalDisplay').textContent = `가전 합계 ${m.applianceTotal.toLocaleString()}만 원`;
-      $('didimRateDisplay').textContent = `${state.didimRate.toFixed(2)}%`;
-      $('bogeumRateDisplay').textContent = `${state.bogeumRate.toFixed(2)}%`;
-      $('creditDisplay').textContent = `${state.credit.toLocaleString()}만 원`;
+      $('bankRateDisplay').textContent = `${state.bankRate.toFixed(2)}%`;
+      $('creditDisplay').textContent = `${creditUsed.toLocaleString()}만 원`;
       $('creditRateDisplay').textContent = `${state.creditRate.toFixed(1)}%`;
+      renderCreditLimit(m);
 
       // 상단 카드
       $('topMortgageDisplay').textContent = formatManwon(m.mortgageTotal);
@@ -860,10 +1162,11 @@
       $('topExtraCostSub').textContent =
         `부대 ${cd.totalClosing.toLocaleString()}만 + 가전 ${m.applianceTotal.toLocaleString()}만 + 수리 ${state.interior.toLocaleString()}만`;
       $('topNetCashDisplay').textContent = m.netCashNeeded <= 0 ? '0원' : formatManwon(m.netCashNeeded);
-      $('topNetCashSub').textContent = `총 소요 − 주담대 − 신용 ${state.credit.toLocaleString()}만`;
+      $('topNetCashSub').textContent = `총 소요 − 주담대 − 신용 ${creditUsed.toLocaleString()}만`;
       $('topFirstMonthlyDisplay').textContent = `${won(m.monthlyFirstYearTotal)} 원`;
-      $('topAfterMonthlySub').innerHTML =
-        `6년 차(신용완제 후): <strong class="text-slate-800">월 ${won(m.monthlyAfter5)} 원</strong>`;
+      const afterSub = $('topAfterMonthlySub');
+      afterSub.textContent = `${label6}: `;
+      el(afterSub, 'strong', 'text-slate-800', `월 ${won(m.monthlyAfter5)} 원`);
       $('topGradBadge').classList.toggle('hidden', !m.isGraduated);
 
       // 우측 조달 구조
@@ -876,16 +1179,16 @@
         netCashEl.className = 'text-3xl sm:text-4xl font-extrabold text-emerald-400 tracking-tight';
       }
       $('cashFormulaNote').textContent =
-        `총 소요 ${formatManwon(m.totalCost, false)} − 주담대 ${formatManwon(m.mortgageTotal, false)} − 신용 ${formatManwon(state.credit, false)}`;
+        `총 소요 ${formatManwon(m.totalCost, false)} − 주담대 ${formatManwon(m.mortgageTotal, false)} − 신용 ${formatManwon(creditUsed, false)}`;
       $('ltvBadge').textContent = `LTV 상한 ${ltvPct} · 실제 ${actualLtv}%`;
       $('mortgageTotalDisplay').textContent = formatManwon(m.mortgageTotal, false);
       $('mortgageSplitDisplay').textContent = describeLoan(m);
-      $('creditSummaryDisplay').textContent = formatManwon(state.credit, false);
+      $('creditSummaryDisplay').textContent = formatManwon(creditUsed, false);
       $('totalCostDisplay').textContent = formatManwon(m.totalCost, false);
 
-      const denom = Math.max(m.totalCost, m.mortgageTotal + state.credit);
+      const denom = Math.max(m.totalCost, m.mortgageTotal + creditUsed);
       const pctMortgage = (m.mortgageTotal / denom) * 100;
-      const pctCredit = (state.credit / denom) * 100;
+      const pctCredit = (creditUsed / denom) * 100;
       $('barMortgage').style.width = `${pctMortgage}%`;
       $('barCredit').style.width = `${pctCredit}%`;
       $('barCash').style.width = `${Math.max(0, 100 - pctMortgage - pctCredit)}%`;
@@ -895,8 +1198,18 @@
       $('graduatedCompareBanner').classList.toggle('hidden', !m.isGraduated);
       $('monthlyFirst5Display').textContent = `${won(m.monthlyFirstYearTotal)} 원`;
       $('monthlyAfter5Display').textContent = `${won(m.monthlyAfter5)} 원`;
-      $('afterPeriodLabel').textContent = '6년 차(신용완제 후) 월 상환액';
-      $('ratio2Label').textContent = '6년 차(신용완제 후) 비중';
+      $('afterPeriodLabel').textContent = `${label6} 월 상환액`;
+      $('ratio2Label').textContent = `${label6} 비중`;
+
+      const mortgageWord = m.isGraduated ? '체증 주담대' : '주담대';
+      $('monthlyBreakdownDisplay').textContent = creditUsed > 0
+        ? `${mortgageWord} ${won(m.mortgageYear1Monthly)} + 신용 ${won(m.creditMonthly)}`
+        : `${mortgageWord}만`;
+      const rateChange = m.parts.find(p => p.rateAfter !== null);
+      const afterNotes = [];
+      if (rateChange) afterNotes.push(`금리 연 ${rateChange.rate.toFixed(2)}% → ${rateChange.rateAfter.toFixed(2)}%`);
+      if (creditUsed > 0) afterNotes.push('신용대출 끝');
+      $('monthlyAfterBreakdownDisplay').textContent = afterNotes.length > 0 ? afterNotes.join(' · ') : `${mortgageWord}만`;
 
       if (m.isGraduated) {
         $('graduatedSavingBadge').textContent = `균등 대비 1년 차 월 ${won(m.initialMonthlySaving)} 절감`;
@@ -905,22 +1218,19 @@
         $('year5MonthlyText').textContent = `월 ${won(m.monthlyYear5Total)}`;
         $('year6MonthlyText').textContent = `월 ${won(m.monthlyAfter5)}`;
         $('firstPeriodLabel').textContent = '1년 차(초기) 월 상환액';
-        $('monthlyBreakdownDisplay').textContent = `체증 주담대 ${won(m.mortgageYear1Monthly)} + 신용 ${won(m.creditMonthly)}`;
-        $('monthlyAfterBreakdownDisplay').textContent = '신용대출 종료 후 체증 주담대';
         $('ratio1Label').textContent = '1년 차(초기) 상환액 비중';
       } else {
         $('firstPeriodLabel').textContent = '초기 5년간 월 상환액';
-        $('monthlyBreakdownDisplay').textContent = `주담대 ${won(m.mortgageYear1Monthly)} + 신용 ${won(m.creditMonthly)}`;
-        $('monthlyAfterBreakdownDisplay').textContent = '신용대출 완제 후 주담대만';
         $('ratio1Label').textContent = '초기 5년 상환액 비중';
       }
 
-      // 소득
+      // 소득·심사 비율
       $('netIncomeDisplay').textContent = `${won(m.netIncome)} 원`;
       $('netIncomeBreakdown').textContent =
         `본인 ${won(m.net1)} + 배우자 ${won(m.net2)} · 세전 합산 ${(state.salary1 + state.salary2).toLocaleString()}만`;
       renderRatio('ratioFirst5Text', 'ratioFirst5Bar', m.monthlyFirstYearTotal, m.netIncome);
       renderRatio('ratioAfter5Text', 'ratioAfter5Bar', m.monthlyAfter5, m.netIncome);
+      renderReviewRatios(m);
 
       $('totalInterestDisplay').textContent = `약 ${formatManwon(m.totalInterest)}`;
 
@@ -932,23 +1242,21 @@
       updateChart(m);
     }
 
-    // 잔여 원금 차트 갱신
+    // 잔여 원금 차트 갱신 — 상품별 상환 스케줄 합산
     function updateChart(m) {
       const labels = [];
       const totalDebtSeries = [];
       const mortgageSeries = [];
-      const mMonths = state.term * 12;
+      const creditYears = POLICY.credit.months / 12;
+      const years = Math.max(m.maxTerm, creditYears);
+      const step = years > 20 ? 2 : 1;
 
-      for (let y = 0; y <= state.term; y += 2) {
+      for (let y = 0; y <= years; y += step) {
         labels.push(`${y}년`);
-        let remMortgage;
-        if (m.isGraduated && m.gradSchedule) {
-          remMortgage = m.gradSchedule.remainingByYear[y] ?? 0;
-        } else {
-          remMortgage = calcRemainingPrincipal(m.didimPrincipal, state.didimRate, mMonths, y * 12)
-            + calcRemainingPrincipal(m.bogeumPrincipal, state.bogeumRate, mMonths, y * 12);
-        }
-        const remCredit = calcRemainingPrincipal(state.credit, state.creditRate, POLICY.creditMonths, y * 12);
+        const remMortgage = m.schedules.reduce((sum, sc) => sum + (sc.remainingByYear[y] ?? 0), 0);
+        const remCredit = y >= creditYears
+          ? 0
+          : calcRemainingPrincipal(m.credit.used, state.creditRate, POLICY.credit.months, y * 12);
         mortgageSeries.push(Math.round(remMortgage));
         totalDebtSeries.push(Math.round(remMortgage + remCredit));
       }
@@ -1040,16 +1348,35 @@
     function buildKakaoSummaryText() {
       const m = computeMetrics(state);
       const cd = m.closingDetail;
+      const sel = m.selected;
+      const label6 = year6Label(m);
       const selectedApps = state.appliances.filter(a => a.checked).map(a => a.name).join('·');
+
+      let loanLines;
+      if (m.mortgageTotal === 0) {
+        const reason = sel.reasons[0] || (sel.binding ? `${sel.binding} 기준 한도 0원` : '');
+        loanLines = [`• 대출: ${sel.label} 대상 아님${reason ? ` (${reason})` : ''}`];
+      } else {
+        loanLines = [
+          `• 대출: ${sel.label}${m.loans.recommended === sel.type ? '(추천)' : ''} ${formatManwon(m.mortgageTotal)}${m.isGraduated ? ' · 체증식' : ''}`,
+          ...m.parts.map(p => {
+            const head = m.parts.length > 1 ? `${partName(sel, p)} ${formatManwon(p.principal, false)} · ` : '';
+            const after = p.rateAfter !== null ? ` · ${p.changeYear + 1}년 차부터 연 ${p.rateAfter.toFixed(2)}%` : '';
+            return `  - ${head}연 ${p.rate.toFixed(2)}% · ${p.term}년${after}`;
+          }),
+          `• 한도 기준: ${sel.binding}`
+        ];
+      }
+      const creditCut = state.credit > m.credit.used ? ` — 입력 ${formatManwon(state.credit, false)} 중 ${m.credit.binding} 상한` : '';
       const monthlyLines = m.isGraduated
         ? [
             `• 1년 차 월 상환액: 약 ${won(m.monthlyFirstYearTotal)} 원 (균등 대비 월 ${won(m.initialMonthlySaving)} 절감)`,
-            `• 5년 차(신용종료 직전): 약 ${won(m.monthlyYear5Total)} 원`,
-            `• 6년 차(신용완제 후): 약 ${won(m.monthlyAfter5)} 원`
+            `• 5년 차: 약 ${won(m.monthlyYear5Total)} 원`,
+            `• ${label6}: 약 ${won(m.monthlyAfter5)} 원`
           ]
         : [
             `• 초기 5년 월 상환액: 약 ${won(m.monthlyFirstYearTotal)} 원`,
-            `• 6년 차(신용완제 후): 약 ${won(m.monthlyAfter5)} 원`
+            `• ${label6}: 약 ${won(m.monthlyAfter5)} 원`
           ];
 
       return [
@@ -1059,9 +1386,8 @@
         `• 인테리어: ${state.interior.toLocaleString()}만 원`,
         `• 혼수가전(${m.applianceTotal.toLocaleString()}만): ${selectedApps || '없음'}`,
         `------------------------------`,
-        `• 대출(${state.term}년): ${describeLoan(m)}`,
-        `• 주담대 합계: ${formatManwon(m.mortgageTotal)}`,
-        `• 신용대출: ${formatManwon(state.credit)} (5년, 연 ${state.creditRate.toFixed(1)}%)`,
+        ...loanLines,
+        `• 신용대출: ${formatManwon(m.credit.used)} (5년, 연 ${state.creditRate.toFixed(1)}%)${creditCut}`,
         `▶ 필요 현금: ${m.netCashNeeded <= 0 ? '0원' : formatManwon(m.netCashNeeded)}`,
         `------------------------------`,
         ...monthlyLines,
@@ -1124,8 +1450,7 @@
       });
 
       [
-        ['didimRateRange', 'didimRate'],
-        ['bogeumRateRange', 'bogeumRate'],
+        ['bankRateRange', 'bankRate'],
         ['creditRange', 'credit'],
         ['creditRateRange', 'creditRate']
       ].forEach(([elId, key]) => {
@@ -1135,37 +1460,72 @@
         });
       });
 
-      [['salary1Input', 'salary1'], ['salary2Input', 'salary2']].forEach(([elId, key]) => {
+      // 숫자 입력: 입력 중에는 범위 안으로만 보정, 칸을 벗어나면 보정값을 화면에 반영
+      [
+        ['salary1Input', 'salary1'],
+        ['salary2Input', 'salary2'],
+        ['ageInput', 'age'],
+        ['netAssetInput', 'netAsset'],
+        ['debtMonthlyInput', 'debtMonthly']
+      ].forEach(([elId, key]) => {
+        const [, min, max, isInt] = SHARE_NUM_KEYS[key];
         $(elId).addEventListener('input', (e) => {
-          state[key] = clamp(Number(e.target.value) || 0, 0, 30000, 0);
+          const val = clamp(Number(e.target.value), min, max, DEFAULT_STATE[key]);
+          state[key] = isInt ? Math.round(val) : val;
           recalculateAndRender();
         });
         $(elId).addEventListener('blur', () => syncInputsWithState());
+      });
+
+      // 선택 상자: 문자열 선택지는 그대로, 숫자 선택지는 숫자로 저장
+      [
+        ['childrenSelect', 'children', true],
+        ['subscriptionSelect', 'subscription', true],
+        ['regionSelect', 'region', false],
+        ['fundRateTypeSelect', 'fundRateType', false],
+        ['bankRateTypeSelect', 'bankRateType', false]
+      ].forEach(([elId, key, isNumber]) => {
+        $(elId).addEventListener('change', (e) => {
+          state[key] = isNumber ? Number(e.target.value) : e.target.value;
+          recalculateAndRender();
+        });
       });
 
       [
         ['chkFirstTimeTax', 'firstTimeTax'],
         ['chkBrokerVat', 'brokerVat'],
         ['chkNewlywed', 'newlywed'],
-        ['chkCapital', 'capital']
+        ['chkNewborn', 'newborn']
       ].forEach(([elId, key]) => {
         $(elId).addEventListener('change', (e) => {
           state[key] = e.target.checked;
+          // 2년 내 출산이면 자녀 1명 이상 — 선택 상자도 맞춰 둠 (계산은 엔진에서도 보정)
+          if (key === 'newborn' && state.newborn && state.children < 1) {
+            state.children = 1;
+            syncInputsWithState();
+          }
           recalculateAndRender();
         });
       });
 
-      document.querySelectorAll('.loan-type-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-          state.loanType = btn.dataset.loanType;
-          syncInputsWithState();
-          recalculateAndRender();
-        });
+      // 상품 카드·추천 버튼은 다시 그려지므로 부모에 위임
+      $('productList').addEventListener('click', (e) => {
+        const card = e.target.closest('[data-loan-type]');
+        if (!card) return;
+        state.loanType = card.dataset.loanType;
+        recalculateAndRender();
+      });
+      $('recommendBox').addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-apply-loan]');
+        if (!btn) return;
+        state.loanType = btn.dataset.applyLoan;
+        recalculateAndRender();
+        showToast('추천 상품으로 계산합니다.');
       });
       document.querySelectorAll('.term-btn').forEach(btn => {
         btn.addEventListener('click', () => {
+          if (btn.disabled) return;
           state.term = Number(btn.dataset.term);
-          syncInputsWithState();
           recalculateAndRender();
         });
       });
@@ -1173,7 +1533,6 @@
         btn.addEventListener('click', () => {
           if (btn.disabled) return;
           state.repayType = btn.dataset.repay;
-          syncInputsWithState();
           recalculateAndRender();
         });
       });
