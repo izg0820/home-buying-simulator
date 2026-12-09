@@ -4,13 +4,13 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>생애최초 내집마련 시뮬레이터</title>
-  <meta name="description" content="매매가·연봉·정책대출(디딤돌·보금자리론) 조건으로 필요 현금과 월 상환액을 계산하는 생애최초 주택구입 시뮬레이터" />
+  <meta name="description" content="매매가와 연봉, 정책대출(디딤돌·보금자리론) 조건으로 필요한 현금과 월 상환액을 계산하는 생애최초 주택 구입 시뮬레이터" />
   <!-- ponytail: Tailwind Play CDN (런타임 컴파일). 로딩 속도가 문제 되면 빌드된 CSS로 교체 -->
   <script src="https://cdn.tailwindcss.com/3.4.16"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <!-- calc.js 수정 시 v 값 올림 — Pages 캐시(10분) 때문에 새 index.html + 예전 calc.js 조합이 생기는 것 방지 -->
   <!-- ponytail: 수동 버전 관리. 파일이 늘면 빌드 단계에서 해시 붙이는 방식으로 -->
-  <script src="calc.js?v=8"></script>
+  <script src="calc.js?v=9"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+KR:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -20,6 +20,9 @@
       background-color: #f8fafc;
       color: #0f172a;
       -webkit-tap-highlight-color: transparent;
+      /* 한국어를 낱말 중간이 아니라 띄어쓰기에서 줄바꿈, 칸보다 긴 낱말만 쪼갬 */
+      word-break: keep-all;
+      overflow-wrap: break-word;
     }
     input[type="range"] {
       -webkit-appearance: none;
@@ -101,7 +104,7 @@
     <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
       <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-sm">
         <div class="flex items-center justify-between">
-          <span class="text-xs font-semibold text-slate-500">① 주담대 (선택 상품)</span>
+          <span class="text-xs font-semibold text-slate-500">① 주담대</span>
           <span id="ltvTopBadge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700">LTV -</span>
         </div>
         <div id="topMortgageDisplay" class="text-xl sm:text-2xl font-extrabold text-slate-900 mt-1.5">-</div>
@@ -110,8 +113,8 @@
 
       <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-sm">
         <div class="flex items-center justify-between">
-          <span class="text-xs font-semibold text-slate-500">② 부대·가전·수리비</span>
-          <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">현금 소요</span>
+          <span class="text-xs font-semibold text-slate-500">② 집값 외 비용</span>
+          <span class="shrink-0 whitespace-nowrap text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">현금 소요</span>
         </div>
         <div id="topExtraCostDisplay" class="text-xl sm:text-2xl font-extrabold text-slate-900 mt-1.5">-</div>
         <div id="topExtraCostSub" class="text-[11px] text-slate-500 mt-1">-</div>
@@ -128,7 +131,7 @@
 
       <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-sm">
         <div class="flex items-center justify-between">
-          <span class="text-xs font-semibold text-slate-500">④ 1년 차 월 총 상환액</span>
+          <span class="text-xs font-semibold text-slate-500">④ 1년 차 월 상환액</span>
           <span id="topGradBadge" class="hidden text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800">체증식</span>
         </div>
         <div id="topFirstMonthlyDisplay" class="text-xl sm:text-2xl font-extrabold text-indigo-600 mt-1.5">-</div>
@@ -150,7 +153,7 @@
             </h2>
             <span class="text-xs text-slate-500">무주택 · 생애최초 구입 기준</span>
           </div>
-          <p class="text-xs text-slate-500 mb-4">이 조건으로 받을 수 있는 대출과, 가진 현금으로 집을 살 수 있는지 판정합니다.</p>
+          <p class="text-xs text-slate-500 mb-4">이 조건으로 받을 수 있는 대출을 찾고, 가진 현금으로 집을 살 수 있는지 계산합니다.</p>
 
           <div class="bg-slate-50 rounded-xl p-4 border border-slate-200/70 space-y-3">
             <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
@@ -208,7 +211,7 @@
                 </div>
               </div>
               <div>
-                <label for="debtMonthlyInput" class="text-xs font-semibold text-slate-700">다른 대출 월 상환</label>
+                <label for="debtMonthlyInput" class="text-xs font-semibold text-slate-700">다른 대출 월 상환액</label>
                 <div class="flex items-center gap-1.5 mt-1">
                   <input id="debtMonthlyInput" type="number" min="0" max="1000" step="5" value="0"
                     class="w-full text-right text-sm font-bold text-slate-900 bg-white border border-slate-200 rounded-lg px-2 py-1.5 focus:outline-none focus:border-indigo-500" />
@@ -227,21 +230,21 @@
                     <option value="regulated">경기 규제지역 15곳 (과천·광명·성남·하남·구리·수원·안양·용인·동탄 등)</option>
                     <option value="capital">인천·경기 과밀억제권역, 김포·용인·화성 (고양·부천·의정부·시흥·인천 대부분 등)</option>
                     <option value="capitalMid">안산·광주·파주·이천·평택, 인천 송도·청라·영종·검단</option>
-                    <option value="capitalOuter">그 밖 경기 (오산·양주·포천·안성·여주 등), 인천 강화·옹진</option>
+                    <option value="capitalOuter">그 밖의 경기 (오산·양주·포천·안성·여주 등), 인천 강화·옹진</option>
                   </optgroup>
                   <optgroup label="수도권 밖">
                     <option value="sejong">세종</option>
                     <option value="metro">광역시 (부산·대구·광주·대전·울산, 군 지역 제외)</option>
-                    <option value="other">그 밖 지역</option>
+                    <option value="other">그 밖의 지역</option>
                   </optgroup>
                 </select>
                 <p id="regionHintText" class="text-[11px] text-slate-500 mt-1 break-keep"></p>
               </div>
               <div>
-                <label for="subscriptionSelect" class="text-xs font-semibold text-slate-700">청약저축 가입 (부부 중 긴 쪽)</label>
+                <label for="subscriptionSelect" class="text-xs font-semibold text-slate-700">청약저축 가입 기간 (부부 중 더 긴 쪽)</label>
                 <select id="subscriptionSelect"
                   class="w-full mt-1 text-sm font-bold text-slate-900 bg-white border border-slate-200 rounded-lg px-2 py-1.5 focus:outline-none focus:border-indigo-500">
-                  <option value="0">없음 · 5년 미만</option>
+                  <option value="0">없음 또는 5년 미만</option>
                   <option value="5">5년 이상 (60회 이상)</option>
                   <option value="10">10년 이상 (120회 이상)</option>
                   <option value="15">15년 이상 (180회 이상)</option>
@@ -252,17 +255,17 @@
             <div class="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs pt-1">
               <label class="inline-flex items-center gap-2 cursor-pointer select-none">
                 <input id="chkNewlywed" type="checkbox" checked class="w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500 border-slate-300 cursor-pointer" />
-                <span class="font-medium text-slate-700">신혼가구 (혼인 7년 이내·3개월 내 결혼 예정)</span>
+                <span class="font-medium text-slate-700">신혼부부 (혼인 7년 이내 또는 3개월 내 결혼 예정)</span>
               </label>
               <label class="inline-flex items-center gap-2 cursor-pointer select-none">
                 <input id="chkNewborn" type="checkbox" class="w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500 border-slate-300 cursor-pointer" />
-                <span class="font-medium text-slate-700">최근 2년 내 출산·입양 (아이가 이미 태어난 경우)</span>
+                <span class="font-medium text-slate-700">최근 2년 내 출산·입양</span>
               </label>
             </div>
             <p class="text-[10px] text-slate-400 leading-relaxed">
-              주택 구입에 쓸 현금은 예금 등 계약금·잔금·부대비용에 바로 쓸 수 있는 돈이며, 이 돈을 먼저 쓰고 모자란 만큼 대출을 받는 것으로 계산합니다.
-              연소득은 원천징수 기준 세전 금액. 순자산은 부부 자산 합계 − 부채(기금 대출 심사 기준).
-              다른 대출 월 상환은 학자금·자동차 할부 등 기존 대출 원리금이며 DTI·DSR 심사에 들어갑니다.
+              주택 구입에 쓸 현금은 예금처럼 계약금·잔금·부대비용에 바로 쓸 수 있는 돈입니다. 이 돈을 먼저 쓰고, 모자란 만큼 대출을 받는 것으로 계산합니다.
+              연소득은 원천징수 기준 세전 금액이고, 순자산은 부부 자산 합계에서 부채를 뺀 금액입니다(기금 대출 심사 기준).
+              다른 대출 월 상환액은 학자금·자동차 할부 같은 기존 대출의 원리금으로, DTI·DSR 심사에 들어갑니다.
               자녀 수에는 신생아도 포함합니다.
             </p>
           </div>
@@ -293,7 +296,7 @@
               <div class="flex justify-between text-[11px] text-slate-400 mt-1">
                 <span>1억</span>
                 <span>3억</span>
-                <span>6억 (디딤돌·보금자리 상한)</span>
+                <span>6억 (보금자리론 상한)</span>
                 <span>9억</span>
               </div>
             </div>
@@ -301,7 +304,7 @@
             <div class="bg-slate-50 rounded-xl p-4 border border-slate-200/80 space-y-3">
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <div class="flex items-center gap-1.5">
-                  <span class="text-xs sm:text-sm font-bold text-slate-800">매수 부대비용 자동 산출</span>
+                  <span class="text-xs sm:text-sm font-bold text-slate-800">매수 부대비용 자동 계산</span>
                   <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700">매매가 연동</span>
                 </div>
                 <span id="closingTotalDisplay" class="text-sm sm:text-base font-extrabold text-slate-900">-</span>
@@ -319,7 +322,7 @@
 
                 <div class="bg-white rounded-lg p-3 border border-slate-200/70">
                   <div class="flex items-center justify-between text-[11px] text-slate-500">
-                    <span>중개보수 (상한요율)</span>
+                    <span>중개보수 (상한요율 기준)</span>
                     <span id="brokerRateBadge" class="font-semibold text-indigo-700">-</span>
                   </div>
                   <div id="brokerAmountDisplay" class="text-base font-extrabold text-slate-900 mt-1">-</div>
@@ -363,19 +366,19 @@
           <details class="mb-4 rounded-xl border border-slate-200 bg-slate-50/70 text-xs">
             <summary class="cursor-pointer select-none px-3.5 py-2.5 font-semibold text-slate-700">용어 풀이 — LTV·DTI·DSR·방공제·기금 대출이 뭔가요?</summary>
             <dl class="px-3.5 pb-3.5 space-y-2 text-slate-600 leading-relaxed">
-              <div><dt class="font-bold text-slate-800">LTV (담보인정비율)</dt><dd>집값의 몇 %까지 빌려주는지. 생애최초 구입은 수도권·규제지역 70%, 그 밖은 80%.</dd></div>
-              <div><dt class="font-bold text-slate-800">DTI (총부채상환비율)</dt><dd>1년 동안 갚는 주담대 원리금과 다른 대출 이자가 연소득에서 차지하는 비율. 디딤돌·보금자리론은 60%까지.</dd></div>
-              <div><dt class="font-bold text-slate-800">DSR (총부채원리금상환비율)</dt><dd>1년 동안 갚는 모든 대출 원리금이 연소득에서 차지하는 비율. 은행 주담대·신용대출은 40%까지. 디딤돌·보금자리론은 이 제한을 받지 않지만, 그 뒤 신용대출을 받을 때는 그 상환액도 계산에 들어갑니다.</dd></div>
-              <div><dt class="font-bold text-slate-800">스트레스 DSR</dt><dd>나중에 금리가 오를 수 있다고 보고 한도를 심사할 때만 금리를 더 높게 잡는 것. 실제로 내는 이자는 그대로이고, 변동금리일수록 많이 더합니다.</dd></div>
-              <div><dt class="font-bold text-slate-800">방공제</dt><dd>집에 세입자가 들면 법이 보증금 일부(최우선변제금)를 은행보다 먼저 지켜 주기 때문에, 그만큼을 대출 한도에서 미리 빼는 것. 아파트는 방 1개 몫으로 서울 5,500만, 과밀억제권역·세종·용인·화성·김포 4,800만, 광역시·안산·광주·파주·이천·평택 2,800만, 그 밖 2,500만입니다. 시중은행과 수도권 디딤돌은 빼고, 보금자리론 아파트는 빼지 않습니다.</dd></div>
-              <div><dt class="font-bold text-slate-800">MCI · MCG (모기지보험·보증)</dt><dd>방공제만큼을 보험·보증으로 대신해 한도를 줄이지 않는 상품. 지금은 받아 주는 은행이 드물고, 수도권 아파트 디딤돌은 쓸 수 없습니다.</dd></div>
-              <div><dt class="font-bold text-slate-800">기금 대출 (디딤돌·신생아 특례)</dt><dd>정부 주택도시기금으로 빌려주는 저금리 구입자금. 소득·순자산·집값 제한이 있습니다.</dd></div>
-              <div><dt class="font-bold text-slate-800">보금자리론</dt><dd>한국주택금융공사의 고정금리 정책 주담대. 디딤돌보다 금리는 높지만 소득·집값 기준이 넓고 순자산은 보지 않습니다.</dd></div>
-              <div><dt class="font-bold text-slate-800">시중은행 주담대</dt><dd>은행 자체 상품. 소득·집값 자격 제한은 없고 DSR 40%로 한도를 정합니다.</dd></div>
-              <div><dt class="font-bold text-slate-800">신용대출</dt><dd>담보 없이 소득·신용으로 한 사람씩 받는 대출. 한 사람당 연소득까지(모든 금융사 합산), 대형 은행은 최대 1억이고, DSR 40% 안에서만 나옵니다.</dd></div>
-              <div><dt class="font-bold text-slate-800">1순위·2순위</dt><dd>한 집에 대출을 두 개 받을 때 집을 팔면 먼저 돌려받는 순서. 디딤돌과 보금자리를 섞으면 디딤돌이 1순위입니다.</dd></div>
-              <div><dt class="font-bold text-slate-800">원리금균등 · 체증식</dt><dd>매달 같은 금액을 갚는 방식과, 처음엔 적게 내고 매달 조금씩 늘려 가는 방식. 체증식은 만 40세 미만만 되고, 디딤돌은 근로소득자·순수 고정금리만 됩니다.</dd></div>
-              <div><dt class="font-bold text-slate-800">변동 · 혼합형 · 주기형 · 고정</dt><dd>금리가 바뀌는 방식. 혼합형은 처음 몇 년 고정 뒤 변동, 주기형은 정해진 주기(예: 5년)마다 금리를 다시 정합니다.</dd></div>
+              <div><dt class="font-bold text-slate-800">LTV (담보인정비율)</dt><dd>집값의 몇 %까지 빌릴 수 있는지 나타냅니다. 생애최초 구입이면 수도권·규제지역은 70%, 그 밖의 지역은 80%입니다.</dd></div>
+              <div><dt class="font-bold text-slate-800">DTI (총부채상환비율)</dt><dd>1년 동안 갚는 주담대 원리금과 다른 대출 이자가 연소득에서 차지하는 비율입니다. 디딤돌·보금자리론은 60%까지 받아 줍니다.</dd></div>
+              <div><dt class="font-bold text-slate-800">DSR (총부채원리금상환비율)</dt><dd>1년 동안 갚는 모든 대출의 원리금이 연소득에서 차지하는 비율입니다. 은행 주담대와 신용대출은 40%를 넘을 수 없습니다. 디딤돌·보금자리론은 이 제한을 받지 않지만, 그 뒤에 신용대출을 받을 때는 그 상환액도 함께 계산합니다.</dd></div>
+              <div><dt class="font-bold text-slate-800">스트레스 DSR</dt><dd>앞으로 금리가 오를 수 있다고 보고, 한도를 심사할 때만 금리를 더 높게 잡는 제도입니다. 실제로 내는 이자는 그대로이고, 변동금리일수록 더 많이 올려 잡습니다.</dd></div>
+              <div><dt class="font-bold text-slate-800">방공제</dt><dd>집에 세입자가 들어오면 보증금 일부(최우선변제금)는 법에 따라 은행보다 먼저 돌려받습니다. 그래서 은행은 그만큼을 대출 한도에서 미리 뺍니다. 아파트는 방 1개 몫을 빼며, 서울 5,500만, 과밀억제권역·세종·용인·화성·김포 4,800만, 광역시·안산·광주·파주·이천·평택 2,800만, 그 밖의 지역 2,500만입니다. 시중은행과 수도권 디딤돌은 방공제를 빼고, 보금자리론은 아파트라면 빼지 않습니다.</dd></div>
+              <div><dt class="font-bold text-slate-800">MCI · MCG (모기지보험·보증)</dt><dd>방공제 대신 보험·보증에 가입해 한도가 줄지 않게 해 주는 상품입니다. 지금은 가입해 주는 은행이 드물고, 수도권 아파트 디딤돌은 연소득이 4천만 이하이고 집값이 3억 이하일 때만 쓸 수 있습니다.</dd></div>
+              <div><dt class="font-bold text-slate-800">기금 대출 (디딤돌·신생아 특례)</dt><dd>정부 주택도시기금에서 빌려주는 저금리 주택 구입자금입니다. 소득·순자산·집값 기준이 있습니다.</dd></div>
+              <div><dt class="font-bold text-slate-800">보금자리론</dt><dd>한국주택금융공사의 고정금리 정책 주담대입니다. 디딤돌보다 금리는 높지만 소득·집값 기준이 넉넉하고, 순자산은 보지 않습니다.</dd></div>
+              <div><dt class="font-bold text-slate-800">시중은행 주담대</dt><dd>은행이 자체적으로 내주는 주담대입니다. 소득·집값 자격 제한은 없고, DSR 40% 안에서 한도가 정해집니다.</dd></div>
+              <div><dt class="font-bold text-slate-800">신용대출</dt><dd>담보 없이 소득과 신용만 보고 한 사람씩 받는 대출입니다. 한 사람당 연소득까지(모든 금융사 합산), 대형 은행은 최대 1억까지 나오고, DSR 40%를 넘을 수 없습니다.</dd></div>
+              <div><dt class="font-bold text-slate-800">1순위·2순위</dt><dd>한 집으로 대출을 두 개 받았을 때, 집이 팔리면 돈을 먼저 돌려받는 순서입니다. 디딤돌과 보금자리론을 함께 받으면 디딤돌이 1순위입니다.</dd></div>
+              <div><dt class="font-bold text-slate-800">원리금균등 · 체증식</dt><dd>원리금균등은 매달 같은 금액을 갚고, 체증식은 처음에 적게 내다가 매달 조금씩 늘려 갑니다. 체증식은 만 40세 미만만 고를 수 있고, 디딤돌은 근로소득자가 순수 고정금리로 받을 때만 됩니다.</dd></div>
+              <div><dt class="font-bold text-slate-800">변동 · 혼합형 · 주기형 · 고정</dt><dd>금리가 바뀌는 방식입니다. 혼합형은 처음 몇 년은 고정이다가 그 뒤 변동으로 바뀌고, 주기형은 정해진 주기(예: 5년)마다 금리를 다시 정합니다.</dd></div>
             </dl>
           </details>
 
@@ -427,16 +430,16 @@
                   <option value="fixed">순수 고정 +0.3%p</option>
                 </select>
               </div>
-              <p class="text-[11px] text-slate-500 mt-1.5">디딤돌 금리표는 변동금리 기준이고, 고정을 고르면 가산됩니다. 체증식은 순수 고정만 가능합니다.</p>
+              <p class="text-[11px] text-slate-500 mt-1.5">디딤돌 금리표는 변동금리 기준이라, 고정 기간이 있는 유형을 고르면 금리가 더 붙습니다. 체증식은 순수 고정일 때만 고를 수 있습니다.</p>
             </div>
 
             <div class="pt-3 border-t border-slate-200/70">
               <div class="flex justify-between text-xs mb-1">
-                <span class="font-semibold text-slate-700">시중은행 주담대 금리 (직접 입력)</span>
+                <span class="font-semibold text-slate-700">시중은행 주담대 예상 금리</span>
                 <span id="bankRateDisplay" class="font-bold text-indigo-700">-</span>
               </div>
               <input id="bankRateRange" type="range" min="3.0" max="7.0" step="0.05" value="5.0" class="w-full" />
-              <p class="text-[11px] text-slate-500 mt-1">은행·신용점수마다 다릅니다(2026.10 은행 주담대 신규 평균 연 4.98%, 보도 기준). 시중은행 주담대 계산에 씁니다.</p>
+              <p class="text-[11px] text-slate-500 mt-1">은행과 신용점수에 따라 다릅니다(2026.10 은행 주담대 신규 평균 연 4.98%, 보도 기준). 시중은행 주담대를 계산할 때만 씁니다.</p>
               <div class="flex flex-wrap items-center justify-between gap-2 mt-2.5">
                 <label for="bankRateTypeSelect" class="text-xs font-bold text-slate-700">시중은행 금리 유형</label>
                 <select id="bankRateTypeSelect"
@@ -447,7 +450,7 @@
                   <option value="fixed">순수 고정형</option>
                 </select>
               </div>
-              <p class="text-[11px] text-slate-500 mt-1.5">한도 심사(DSR) 때만 스트레스 금리가 붙습니다. 변동형이 가장 많이 붙고(수도권·규제지역 +3.0%p, 수도권 밖 +0.75%p — 2026년 말까지) 고정 기간이 길수록 덜 붙습니다.</p>
+              <p class="text-[11px] text-slate-500 mt-1.5">스트레스 금리는 한도를 심사(DSR)할 때만 더합니다. 변동형에 가장 많이 붙고(수도권·규제지역 +3.0%p, 수도권 밖은 2026년 말까지 +0.75%p), 고정 기간이 길수록 적게 붙습니다.</p>
             </div>
           </div>
 
@@ -455,8 +458,8 @@
           <div class="bg-indigo-50/50 rounded-xl p-4 border border-indigo-100 space-y-3">
             <div class="flex flex-wrap items-center justify-between gap-1">
               <div>
-                <span class="text-sm font-bold text-slate-900">신용대출 (모자랄 때 자동)</span>
-                <p class="text-[11px] text-slate-500">현금과 주담대로도 모자란 만큼만 넣습니다 · 상환은 5년 원리금균등 가정</p>
+                <span class="text-sm font-bold text-slate-900">신용대출</span>
+                <p class="text-[11px] text-slate-500">현금과 주담대로 채우지 못한 금액만 신용대출로 받는다고 봅니다. 상환은 5년 원리금균등으로 계산합니다.</p>
               </div>
               <span id="creditDisplay" class="text-base font-extrabold text-indigo-700">-</span>
             </div>
@@ -468,7 +471,7 @@
                 <span id="creditRateDisplay" class="text-xs font-bold text-slate-800 w-11 text-right">-</span>
               </div>
             </div>
-            <p class="text-[10px] text-slate-400 leading-relaxed">신용대출은 한 사람씩 받습니다. 각자 연소득까지(이미 있는 신용대출·카드론 포함), 최대 1억, 각자 DSR 40% 안에서만 나옵니다. DSR은 원금을 5년에 나눠 갚는다고 보고 이자를 더해 계산하고, 주담대와 다른 대출은 주담대 명의자(1인 소득 기준 신청이 아니면 본인) 부채로 봅니다. 규제지역에서는 신용대출이 1억을 넘으면 1년 동안 집을 살 수 없습니다(사면 회수).</p>
+            <p class="text-[10px] text-slate-400 leading-relaxed">신용대출은 부부가 각자 받습니다. 한 사람당 연소득과 1억 중 적은 금액까지, DSR 40% 안에서만 나옵니다. 연소득 한도에는 이미 받은 신용대출·카드론도 들어갑니다. DSR은 원금을 5년에 나눠 갚는다고 보고 이자를 더해 계산합니다. 주담대와 다른 대출은 주담대 명의자의 부채로 봅니다. 명의자는 본인으로 계산하고, 1인 소득 기준으로 신청할 때만 그 신청인으로 계산합니다. 신용대출을 1억 넘게 받은 사람이 1년 안에 규제지역 집을 사면 신용대출이 회수됩니다.</p>
           </div>
         </section>
 
@@ -477,7 +480,7 @@
           <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
             <h2 class="text-base sm:text-lg font-bold text-slate-900 flex items-center gap-2">
               <span class="w-6 h-6 rounded-lg bg-indigo-600 text-white text-xs font-bold flex items-center justify-center">4</span>
-              혼수가전 & 인테리어 예산
+              혼수가전·인테리어 예산
             </h2>
             <span id="applianceTotalDisplay" class="text-sm sm:text-base font-extrabold text-indigo-600">-</span>
           </div>
@@ -527,7 +530,7 @@
 
         <section class="bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 text-white rounded-2xl p-5 sm:p-6 shadow-lg">
           <div class="flex items-center justify-between">
-            <span class="text-xs font-semibold uppercase tracking-wider text-indigo-300">총 소요자금 & 조달 구조</span>
+            <span class="text-xs font-semibold uppercase tracking-wider text-indigo-300">총 소요자금과 조달 구조</span>
             <span id="ltvBadge" class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-white/10 text-indigo-200">-</span>
           </div>
 
@@ -565,7 +568,7 @@
               <div class="bg-white/5 rounded-xl p-2.5">
                 <div class="flex items-center gap-1.5 text-slate-300"><span class="w-2 h-2 rounded-full border border-slate-400"></span>총 소요자금</div>
                 <div id="totalCostDisplay" class="font-bold text-white mt-0.5">-</div>
-                <div class="text-[10px] text-slate-400 mt-0.5">매수+부대+가전+수리</div>
+                <div class="text-[10px] text-slate-400 mt-0.5">집값+부대비용+가전+수리비</div>
               </div>
             </div>
           </div>
@@ -580,11 +583,11 @@
           <div id="graduatedCompareBanner" class="hidden mb-3.5 p-3 rounded-xl bg-gradient-to-r from-indigo-50 to-emerald-50 border border-indigo-100/80">
             <div class="grid grid-cols-2 gap-2 text-xs">
               <div>
-                <span class="text-slate-500 block text-[11px]">원리금균등 선택 시 (1년 차)</span>
+                <span class="text-slate-500 block text-[11px]">원리금균등이면 1년 차</span>
                 <span id="compareEqualText" class="font-bold text-slate-700 line-through">-</span>
               </div>
               <div class="text-right">
-                <span class="text-emerald-700 font-semibold block text-[11px]">체증식 적용 시 (1년 차)</span>
+                <span class="text-emerald-700 font-semibold block text-[11px]">체증식이면 1년 차</span>
                 <span id="compareGradText" class="font-extrabold text-emerald-700 text-sm">-</span>
               </div>
             </div>
@@ -596,12 +599,12 @@
 
           <div class="grid grid-cols-2 gap-3 mb-4">
             <div class="bg-indigo-50/70 border border-indigo-100 rounded-xl p-3.5">
-              <div id="firstPeriodLabel" class="text-xs font-semibold text-indigo-800">초기 5년간 월 상환액</div>
+              <div id="firstPeriodLabel" class="text-xs font-semibold text-indigo-800">처음 5년 월 상환액</div>
               <div id="monthlyFirst5Display" class="text-xl sm:text-2xl font-extrabold text-indigo-950 mt-1">-</div>
               <div id="monthlyBreakdownDisplay" class="text-[11px] text-indigo-700/80 mt-0.5">-</div>
             </div>
             <div class="bg-emerald-50/70 border border-emerald-100 rounded-xl p-3.5">
-              <div id="afterPeriodLabel" class="text-xs font-semibold text-emerald-800">6년 차(신용완제 후)</div>
+              <div id="afterPeriodLabel" class="text-xs font-semibold text-emerald-800">6년 차 월 상환액</div>
               <div id="monthlyAfter5Display" class="text-xl sm:text-2xl font-extrabold text-emerald-950 mt-1">-</div>
               <div id="monthlyAfterBreakdownDisplay" class="text-[11px] text-emerald-700/80 mt-0.5">-</div>
             </div>
@@ -609,14 +612,14 @@
 
           <div class="bg-slate-50 rounded-xl p-3.5 border border-slate-200/70 space-y-2.5">
             <div class="flex justify-between items-center">
-              <span class="text-xs font-semibold text-slate-700">부부 합산 세후 월 실수령 <span class="text-slate-400 font-normal">(추정)</span></span>
+              <span class="text-xs font-semibold text-slate-700">부부 합산 세후 월 실수령액 <span class="text-slate-400 font-normal">(추정)</span></span>
               <span id="netIncomeDisplay" class="text-xs font-extrabold text-slate-900">-</span>
             </div>
             <p id="netIncomeBreakdown" class="text-[10px] text-slate-400">-</p>
 
             <div class="pt-1">
               <div class="flex justify-between text-[11px] mb-1">
-                <span id="ratio1Label" class="text-slate-600 font-medium">초기 5년 상환액 비중</span>
+                <span id="ratio1Label" class="text-slate-600 font-medium">처음 5년 상환액 비중</span>
                 <span id="ratioFirst5Text" class="font-bold text-indigo-700">-</span>
               </div>
               <div class="w-full h-2 bg-slate-200 rounded-full overflow-hidden">
@@ -626,7 +629,7 @@
 
             <div>
               <div class="flex justify-between text-[11px] mb-1">
-                <span id="ratio2Label" class="text-slate-600 font-medium">6년 차(신용완제 후) 비중</span>
+                <span id="ratio2Label" class="text-slate-600 font-medium">6년 차 상환액 비중</span>
                 <span id="ratioAfter5Text" class="font-bold text-emerald-700">-</span>
               </div>
               <div class="w-full h-2 bg-slate-200 rounded-full overflow-hidden">
@@ -636,18 +639,18 @@
 
             <div class="pt-2 border-t border-slate-200/70 space-y-1 text-[11px]">
               <div class="flex justify-between">
-                <span class="text-slate-600">DTI <span class="text-slate-400">(주담대+다른 대출 ÷ 심사 소득)</span></span>
-                <strong id="dtiText" class="text-slate-900">-</strong>
+                <span class="text-slate-600">DTI <span class="text-slate-400">(주담대·다른 대출 상환액 ÷ 심사 소득)</span></span>
+                <strong id="dtiText" class="shrink-0 whitespace-nowrap pl-2 text-slate-900">-</strong>
               </div>
               <div class="flex justify-between">
-                <span class="text-slate-600">DSR <span class="text-slate-400">(신용대출까지 ÷ 부부 소득)</span></span>
-                <strong id="dsrText" class="text-slate-900">-</strong>
+                <span class="text-slate-600">DSR <span class="text-slate-400">(모든 대출 상환액 ÷ 부부 소득)</span></span>
+                <strong id="dsrText" class="shrink-0 whitespace-nowrap pl-2 text-slate-900">-</strong>
               </div>
             </div>
           </div>
 
           <div class="flex justify-between items-center text-xs text-slate-500 mt-3 pt-3 border-t border-slate-100">
-            <span>전체 기간 총 예상 이자 합계</span>
+            <span>전체 기간 예상 이자 합계</span>
             <span id="totalInterestDisplay" class="font-bold text-slate-800">-</span>
           </div>
         </section>
@@ -669,22 +672,22 @@
     <footer class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/80 text-[11px] leading-relaxed text-slate-500 space-y-2">
       <p class="font-bold text-slate-700 text-xs">참고용 추정치입니다</p>
       <p>
-        실제 대출 가능액과 금리는 담보평가액(KB시세 등), 신용, 주택 수, 금융기관 심사에 따라 달라지고,
-        세액은 관할 지자체 신고 기준으로 확정됩니다. 이 계산 결과를 대출·매수 결정의 유일한 근거로 쓰지 마세요.
+        실제 대출 가능액과 금리는 담보평가액(KB시세 등), 신용, 보유 주택 수, 금융기관 심사에 따라 달라지고,
+        세금은 관할 지자체에 신고할 때 확정됩니다. 이 계산 결과만 보고 대출이나 매수를 결정하지 마세요.
       </p>
       <ul class="list-disc pl-4 space-y-0.5">
-        <li>정책 기준: <span id="policyAsOfText">2026.12</span>. 주택도시기금 상품 안내·공지, 한국주택금융공사 보도자료·FAQ, 금융위원회 보도자료를 2026.12.8에 확인했습니다. 신청 전에 기금e든든과 한국주택금융공사 공고로 다시 확인하세요.</li>
-        <li>전제: 부부 모두 무주택인 생애최초 구입, 전용 85㎡ 이하 아파트, 매매가 = 담보평가액.</li>
-        <li>디딤돌: 소득구간·만기별 금리표(2025.3.24 시행), 우대금리 상한, 순자산 5.11억, 수도권 아파트 방공제(지역별 2,500만~5,500만, 집값의 절반까지)를 반영합니다. 수도권 밖과 연소득 4천 이하·3억 이하 주택은 모기지신용보증(MCG)으로 방공제 없이 계산합니다. 신혼은 신혼부부전용 구입자금으로 계산합니다.</li>
-        <li>보금자리론: 2026.12 아낌e 고정금리, 규제지역 +0.2%p(언론 보도 기준), 신혼 1인 소득 특례(2026.10.19)를 반영합니다. 디딤돌과 함께 받으면 디딤돌 1순위·보금자리 2순위로 남은 LTV·DTI만큼 계산합니다.</li>
-        <li>신생아 특례: 특례금리 5년이 끝나면 금리가 오르는 것(연소득 8,500만 이하 +0.75%p, 초과는 접수한 달의 고시 금리 — 2026.12 접수분 4.86%)을 상환액에 반영합니다. 6억 초과 주택은 방공제를 뺍니다.</li>
-        <li>시중은행 주담대: DSR 40%를 스트레스 금리(변동형 수도권·규제지역 +3.0%p, 수도권 밖 +0.75%p, 혼합형·주기형은 고정 기간 비중만큼 줄여 적용)로 심사하고, 최대 6억·수도권 만기 30년 이내로 계산합니다. 모기지보험(MCI)을 받아 주는 은행이 드물어 방공제를 한도와 6억 상한에서 모두 뺍니다(보수적). 금리는 직접 입력한 값이고 KB국민은행 3억 상한 같은 은행별 기준은 반영하지 않습니다. 수도권 밖 +0.75%p는 2026.12.31까지라 2027년에는 바뀔 수 있습니다.</li>
-        <li>자금 계획: 주택 구입에 쓸 현금을 먼저 쓰고, 모자란 만큼 주담대(한도 안)를 받고, 그래도 모자라면 신용대출로 채웁니다. 추천은 이렇게 살 수 있는 상품 중 첫해 이자(신용대출 포함)가 가장 적은 것이고, 어느 상품도 안 되면 부족분이 가장 작은 상품과 살 수 있는 최고 매매가를 보여 줍니다.</li>
-        <li>신용대출: 부부가 각자 받는 것으로 보고, 각자 연소득 이내(연소득 3,500만 이하는 이 규제 예외지만 연소득까지로 계산)·1인 1억·각자 DSR 40% 안에서만 계산합니다. DSR은 일시상환 신용대출 기준(원금 ÷ 5년 + 이자)으로, 주담대 원리금(정책대출 포함)과 다른 대출은 주담대 명의자 부채로 봅니다. 이미 있는 신용대출·카드론 잔액은 입력이 없어 빼지 않으니 직접 빼서 보세요. 상환은 5년 원리금균등을 가정합니다.</li>
-        <li>2027.1.1부터 DSR 소득은 최근 소득이 20% 넘게 올랐으면 2년 평균, 30% 넘게 올랐으면 3년 평균으로 계산합니다. 최근 연봉이 크게 올랐다면 은행·신용대출 한도가 이 계산보다 작을 수 있습니다.</li>
-        <li>DTI의 다른 대출은 실제 심사(이자만)와 달리 원리금 전체로 계산해 보수적입니다. 1인 소득 특례에서도 다른 대출은 모두 명의자 부채로 봅니다.</li>
-        <li>세후 실수령은 4대보험과 근로소득세를 본인 1인 공제 기준으로 추정한 값이라 실제와 다를 수 있습니다.</li>
-        <li>체증식은 월 상환액이 매달 같은 금액씩 늘어나는 방식으로, 늘어나는 폭은 한국주택금융공사가 공개한 예시 1건(3억·4.6%·40년)에 맞춘 근사치입니다. 체증식의 DTI는 첫 10년(만기 10년이면 5년) 평균 상환액으로 심사합니다. 등기비(채권 할인·법무사 보수)도 근사치입니다.</li>
+        <li>정책 기준: <span id="policyAsOfText">2026.12</span>. 주택도시기금 상품 안내·공지, 한국주택금융공사 보도자료·FAQ, 금융위원회 보도자료를 2026.12.8에 확인했습니다. 신청하기 전에 기금e든든과 한국주택금융공사 공고에서 다시 확인하세요.</li>
+        <li>전제: 부부 모두 무주택이고 생애 처음 집을 사며, 집은 전용 85㎡ 이하 아파트이고 매매가와 담보평가액이 같다고 봅니다.</li>
+        <li>디딤돌: 소득 구간·만기별 금리표(2025.3.24 시행), 우대금리 상한, 순자산 기준 5.11억, 수도권 아파트 방공제(지역별 2,500만~5,500만, 집값의 절반까지)를 반영합니다. 수도권 밖 주택과, 수도권이라도 연소득 4천만 이하이면서 3억 이하인 주택은 모기지신용보증(MCG)을 써서 방공제 없이 계산합니다. 신혼부부는 신혼부부전용 구입자금으로 계산합니다.</li>
+        <li>보금자리론: 2026.12 아낌e 고정금리, 규제지역 가산 +0.2%p(보도 기준), 신혼부부 1인 소득 특례(2026.10.19)를 반영합니다. 디딤돌과 함께 받으면 디딤돌을 1순위, 보금자리론을 2순위로 두고 남은 LTV·DTI만큼 계산합니다.</li>
+        <li>신생아 특례: 특례금리 5년이 끝난 뒤 오르는 금리까지 상환액에 반영합니다. 연소득 8,500만 이하는 0.75%p 오르고, 넘으면 접수한 달의 고시 금리(2026.12 접수분 4.86%)를 적용합니다. 6억이 넘는 주택은 방공제를 뺍니다.</li>
+        <li>시중은행 주담대: 스트레스 금리를 더해 DSR 40%로 심사합니다(변동형은 수도권·규제지역 +3.0%p, 수도권 밖 +0.75%p, 혼합형·주기형은 고정 기간 비중만큼 줄여 적용). 한도는 최대 6억, 수도권 만기는 30년까지로 계산합니다. 모기지보험(MCI)에 가입해 주는 은행이 드물어, 방공제를 LTV 한도와 6억 상한 양쪽에서 뺍니다(보수적인 가정). 금리는 직접 입력한 값을 쓰고, KB국민은행 3억 상한 같은 은행별 기준은 반영하지 않습니다. 수도권 밖 +0.75%p는 2026.12.31까지 적용되는 값이라 2027년에는 바뀔 수 있습니다.</li>
+        <li>자금 계획: 주택 구입에 쓸 현금을 먼저 쓰고, 모자란 만큼 주담대를 한도 안에서 받고, 그래도 모자라면 신용대출로 채웁니다. 이렇게 해서 살 수 있는 상품 가운데 첫해 이자(신용대출 포함)가 가장 적은 상품을 추천합니다. 어느 상품으로도 살 수 없으면 가장 덜 모자란 상품과, 살 수 있는 최고 매매가를 보여 줍니다.</li>
+        <li>신용대출: 부부가 각자 받는다고 보고, 한 사람당 연소득 이내·최대 1억·DSR 40% 안에서 계산합니다(연소득 3,500만 이하는 연소득 제한의 예외지만, 여기서는 연소득까지만 잡습니다). DSR은 일시상환 신용대출 기준(원금 ÷ 5년 + 이자)으로 계산하고, 주담대 원리금(정책대출 포함)과 다른 대출은 주담대 명의자의 부채로 봅니다. 이미 받은 신용대출·카드론 잔액은 입력란이 없어 빼지 않으니, 있다면 그만큼 빼고 보세요. 상환은 5년 원리금균등으로 가정합니다.</li>
+        <li>2027.1.1부터는 DSR을 계산할 때 최근 소득이 20% 넘게 올랐으면 2년 평균, 30% 넘게 올랐으면 3년 평균 소득을 씁니다. 최근 연봉이 크게 올랐다면 은행 주담대·신용대출 한도가 이 계산보다 작을 수 있습니다.</li>
+        <li>DTI에서 다른 대출은 실제 심사(이자만 반영)와 달리 원리금 전체를 넣어 보수적으로 계산합니다. 1인 소득 특례로 신청해도 다른 대출은 모두 명의자의 부채로 봅니다.</li>
+        <li>세후 실수령액은 4대 보험료와 근로소득세를 본인 1인 공제 기준으로 추정한 값이라 실제와 다를 수 있습니다.</li>
+        <li>체증식은 월 상환액이 매달 같은 금액씩 늘어난다고 보고 계산하며, 늘어나는 폭은 한국주택금융공사가 공개한 예시 1건(3억·4.6%·40년)에 맞춘 근사치입니다. 체증식 DTI는 첫 10년(만기가 10년이면 5년) 평균 상환액으로 심사합니다. 등기비(채권 할인·법무사 보수)도 근사치입니다.</li>
       </ul>
     </footer>
   </main>
@@ -914,7 +917,8 @@
       return node;
     }
 
-    const rateText = (rate) => `연 ${rate.toFixed(2)}%`;
+    // 화면 전용 — '연'과 숫자 사이 줄바꿈 방지용 줄바꿈 없는 공백
+    const rateText = (rate) => `연 ${rate.toFixed(2)}%`;
     const signedPp = (v) => `${v > 0 ? '+' : '−'}${Math.abs(v).toFixed(2)}%p`;
 
     // 상품의 첫해 월 상환액 (원리금균등 기준)
@@ -948,8 +952,8 @@
     function creditLimitText(people) {
       return people
         .map(p => (p.max > 0
-          ? `${borrowerName(p.key)} ${formatManwon(p.max, false)}(${p.binding.includes('DSR') ? 'DSR 여력' : p.binding.includes('1억') ? '1억 상한' : '연소득'})`
-          : `${borrowerName(p.key)} 불가(주담대·다른 대출 상환액으로 DSR 여력 없음)`))
+          ? `${borrowerName(p.key)} ${formatManwon(p.max, false)}(${p.binding.includes('DSR') ? 'DSR 기준' : p.binding.includes('1억') ? '1억 상한' : '연소득 기준'})`
+          : `${borrowerName(p.key)} 불가(주담대·다른 대출 상환액이 커서 DSR 여유 없음)`))
         .join(' · ');
     }
 
@@ -972,16 +976,16 @@
         const plan = m.advice.creditOnly;
         box.className = 'mb-4 rounded-xl border p-4 bg-emerald-50/70 border-emerald-200';
         el(box, 'p', 'text-sm font-bold text-emerald-900',
-          `주담대 없이 현금 + 신용대출 ${formatManwon(plan.credit.used, false)}으로 살 수 있습니다`);
+          `주담대 없이 현금과 신용대출 ${formatManwon(plan.credit.used, false)}으로 살 수 있습니다`);
         el(box, 'p', 'text-[11px] text-emerald-800 mt-1',
-          `받을 수 있는 주택담보대출은 없지만(아래 상품별 사유) 모자란 ${formatManwon(plan.credit.used, false)}은 신용대출(${creditPeopleText(plan.credit.people)}, 첫해 월 ${won(planMonthly(plan))} 원)로 채울 수 있습니다.`);
+          `받을 수 있는 주담대는 없지만(사유는 아래 상품 카드 참고), 모자란 ${formatManwon(plan.credit.used, false)}은 신용대출(${creditPeopleText(plan.credit.people)})로 채울 수 있습니다. 첫해 월 상환액은 ${won(planMonthly(plan))} 원입니다.`);
         renderAffordable(box, m, 'border-emerald-200/70 text-slate-700');
         return;
       }
       if (!recommended) {
         box.className = 'mb-4 rounded-xl border p-4 bg-rose-50 border-rose-200 text-rose-800';
         el(box, 'p', 'text-sm font-bold', '지금 조건으로 받을 수 있는 주택담보대출이 없습니다');
-        el(box, 'p', 'text-[11px] mt-1', '소득이 없거나 다른 대출 상환액이 커서 DTI·DSR 여력이 없습니다. 아래 상품별 사유를 확인하세요.');
+        el(box, 'p', 'text-[11px] mt-1', '소득이 없거나 다른 대출 상환액이 커서 DTI·DSR에 여유가 없습니다. 상품별 사유는 아래에서 확인하세요.');
         renderAffordable(box, m, 'border-rose-200');
         return;
       }
@@ -997,20 +1001,20 @@
         el(box, 'p', 'text-sm font-bold text-emerald-900 mt-1.5',
           `주담대 ${formatManwon(plan.mortgage, false)} ${rateText(plan.rate)}${creditPart} · 첫해 월 ${won(planMonthly(plan))} 원`);
         el(box, 'p', 'text-[11px] text-emerald-800 mt-1',
-          `가진 현금 ${formatManwon(state.cash, false)}으로 살 수 있는 상품 중 첫해 이자가 가장 적습니다.`);
+          `가진 현금 ${formatManwon(state.cash, false)}으로 살 수 있는 상품 가운데 첫해 이자가 가장 적습니다.`);
         if (plan.credit.used > 0) {
           el(box, 'p', 'text-[11px] text-emerald-800',
-            `주담대로 모자란 ${formatManwon(plan.credit.used, false)}은 신용대출(${creditPeopleText(plan.credit.people)})로 채웁니다.`);
+            `주담대로도 모자란 ${formatManwon(plan.credit.used, false)}은 신용대출(${creditPeopleText(plan.credit.people)})로 채웁니다.`);
         }
         const notes = el(box, 'div', 'mt-1.5 pt-1.5 border-t border-emerald-200/70 space-y-0.5 text-[11px] text-slate-700');
         if (cheaper) {
           el(notes, 'p', '',
-            `금리가 더 낮은 ${products[cheaper].label}: ${rateText(products[cheaper].rate)}이지만 한도가 작아 현금이 ${formatManwon(m.plans[cheaper].shortfall, false)} 모자랍니다.`);
+            `${products[cheaper].label}의 금리(${rateText(products[cheaper].rate)})가 더 낮지만, 한도가 작아 신용대출까지 받아도 ${formatManwon(m.plans[cheaper].shortfall, false)} 모자랍니다.`);
         }
         if (alternative) {
           const altPlan = m.plans[alternative];
           el(notes, 'p', '',
-            `신용대출 없이 사려면 ${products[alternative].label}: 주담대 ${formatManwon(altPlan.mortgage, false)} ${rateText(altPlan.rate)}, 첫해 월 ${won(planMonthly(altPlan))} 원`);
+            `신용대출 없이 사려면 ${products[alternative].label}에서 ${formatManwon(altPlan.mortgage, false)}(${rateText(altPlan.rate)})을 빌리면 되고, 첫해 월 상환액은 ${won(planMonthly(altPlan))} 원입니다.`);
         }
         if (notes.childElementCount === 0) notes.remove();
         renderAffordable(box, m, 'border-emerald-200/70 text-slate-700');
@@ -1018,11 +1022,12 @@
         box.className = 'mb-4 rounded-xl border p-4 bg-rose-50 border-rose-200';
         el(box, 'p', 'text-sm font-extrabold text-rose-800',
           `가진 현금 ${formatManwon(state.cash, false)}으로는 ${formatManwon(plan.shortfall, false)} 모자랍니다`);
+        const maxCredit = plan.credit.used > 0 ? `과 신용대출 ${formatManwon(plan.credit.used, false)}` : '';
         el(box, 'p', 'text-[11px] text-rose-800 mt-1',
-          `대출을 가장 많이 받는 조합도 모자랍니다 — ${rec.label} 주담대 ${formatManwon(plan.mortgage, false)}${creditPart}`);
+          `가장 많이 빌릴 수 있는 조합은 ${rec.label} 주담대 ${formatManwon(plan.mortgage, false)}${maxCredit}입니다.`);
         if (plan.credit.people.length > 0) {
           el(box, 'p', 'text-[11px] text-rose-700 mt-0.5',
-            `신용대출은 한 사람당 연소득까지(최대 1억), DSR 40% 안에서만 나옵니다 — ${creditLimitText(plan.credit.people)}`);
+            `신용대출 한도: ${creditLimitText(plan.credit.people)}. 한 사람당 연소득까지, 최대 1억, DSR 40% 안에서만 나옵니다.`);
         }
         renderAffordable(box, m, 'border-rose-200 text-rose-900');
       }
@@ -1041,12 +1046,12 @@
       const price = m.affordablePrice;
       const row = el(box, 'div', `mt-2 pt-2 border-t text-[11px] flex flex-wrap items-center gap-x-2 gap-y-1 ${tone}`);
       if (price === null) {
-        el(row, 'span', 'font-semibold', `지금 조건으로는 매매가 ${formatManwon(PRICE_RANGE.min, false)}짜리 집도 어렵습니다.`);
+        el(row, 'span', 'font-semibold', `지금 조건으로는 매매가 ${formatManwon(PRICE_RANGE.min, false)}짜리 집도 사기 어렵습니다.`);
         return;
       }
       if (m.advice.isFeasible) {
         const top = Math.max(price, state.price);
-        el(row, 'span', '', `지금 조건 그대로면 매매가 ${formatManwon(top, false)}${top >= PRICE_RANGE.max ? ' 이상' : ''}까지 살 수 있습니다.`);
+        el(row, 'span', '', `지금 조건이면 매매가 ${formatManwon(top, false)}${top >= PRICE_RANGE.max ? ' 이상도' : '까지'} 살 수 있습니다.`);
         return;
       }
       el(row, 'span', 'font-semibold', `매매가를 ${formatManwon(price, false)} 이하로 낮추면 살 수 있습니다.`);
@@ -1080,17 +1085,17 @@
         }
 
         if (!plan) {
-          el(card, 'p', 'text-[11px] text-rose-700 mt-1', p.reasons.slice(0, 2).join(' · ') || '한도 0원 — DTI·DSR 여력 없음');
+          el(card, 'p', 'text-[11px] text-rose-700 mt-1', p.reasons.slice(0, 2).join(' · ') || 'DTI·DSR 여유가 없어 한도 0원');
           return;
         }
         el(card, 'p', 'text-base font-extrabold text-slate-900 mt-1', `최대 ${formatManwon(p.principal)}`);
         el(card, 'p', 'text-[11px] text-slate-600',
-          `${rateText(p.rate)}${p.parts.length > 1 ? '(가중)' : ''} · 첫해 월 ${won(firstMonthly(p))} · ${termText(p)}`);
-        el(card, 'p', 'text-[11px] text-slate-500', `한도 기준 ${p.binding}`);
+          `${rateText(p.rate)}${p.parts.length > 1 ? '(가중 평균)' : ''} · 첫해 월 ${won(firstMonthly(p))} · ${termText(p)}`);
+        el(card, 'p', 'text-[11px] text-slate-500', `한도 기준: ${p.binding}`);
         if (m.need > 0) {
           let funding = '✓ 가진 현금으로 가능';
-          if (!plan.isFeasible) funding = `현금 ${formatManwon(plan.shortfall, false)} 부족 (신용대출까지 받아도)`;
-          else if (plan.credit.used > 0) funding = `✓ 신용대출 ${formatManwon(plan.credit.used, false)} 더하면 가능`;
+          if (!plan.isFeasible) funding = `신용대출까지 받아도 ${formatManwon(plan.shortfall, false)} 부족`;
+          else if (plan.credit.used > 0) funding = `✓ 신용대출 ${formatManwon(plan.credit.used, false)}을 더하면 가능`;
           el(card, 'p', `text-[11px] font-semibold mt-0.5 ${plan.isFeasible ? 'text-emerald-700' : 'text-rose-700'}`, funding);
         }
       });
@@ -1110,7 +1115,7 @@
       }
 
       const limitBox = el(box, 'div', 'space-y-1');
-      el(limitBox, 'p', 'text-[11px] font-semibold text-slate-500', '한도 산정 — 가장 작은 값 적용');
+      el(limitBox, 'p', 'text-[11px] font-semibold text-slate-500', '한도는 아래 금액 중 가장 작은 값입니다');
       if (sel.parts.length > 1) {
         const fund = sel.parts[0];
         const row = el(limitBox, 'div', 'flex justify-between gap-2');
@@ -1126,11 +1131,11 @@
       });
 
       const rateBox = el(box, 'div', 'space-y-1 pt-2 border-t border-slate-200/70');
-      el(rateBox, 'p', 'text-[11px] font-semibold text-slate-500', '금리 산정');
+      el(rateBox, 'p', 'text-[11px] font-semibold text-slate-500', '금리 계산');
       sel.parts.forEach(part => {
         if (sel.parts.length > 1) el(rateBox, 'p', 'font-semibold text-slate-700', `${partName(sel, part)} · ${part.term}년`);
         const baseRow = el(rateBox, 'div', 'flex justify-between gap-2');
-        el(baseRow, 'span', 'text-slate-600', part.key === 'bank' ? '입력한 시중은행 금리' : `기본금리 (${part.term}년)`);
+        el(baseRow, 'span', 'text-slate-600', part.key === 'bank' ? '입력한 시중은행 금리' : `기본금리 (${part.term}년 만기)`);
         el(baseRow, 'span', 'text-slate-700', `${part.baseRate.toFixed(2)}%`);
         part.items.forEach(it => {
           const row = el(rateBox, 'div', 'flex justify-between gap-2');
@@ -1175,9 +1180,10 @@
       if (m.parts.length > 1 && new Set(appliedTerms).size > 1) {
         termHint = `적용 만기: ${m.parts.map(p => `${partName(sel, p)} ${p.term}년`).join(' · ')} (기금 대출은 최장 30년)`;
       } else if (m.parts.length > 0 && appliedTerms[0] !== state.term) {
+        // 조사가 상품 이름 받침에 따라 갈리지 않게 '만기는'·'에서는'으로 받음
         termHint = sel.terms.includes(state.term)
-          ? `${partName(sel, m.parts[0])}은(는) 최장 ${appliedTerms[0]}년이라 ${appliedTerms[0]}년으로 계산합니다.`
-          : `${sel.label}은(는) ${state.term}년 만기를 쓸 수 없어 ${appliedTerms[0]}년으로 계산합니다.`;
+          ? `${partName(sel, m.parts[0])} 만기는 최장 ${appliedTerms[0]}년이라 ${appliedTerms[0]}년으로 계산합니다.`
+          : `${sel.label}에서는 ${state.term}년 만기를 쓸 수 없어 ${appliedTerms[0]}년으로 계산합니다.`;
       }
       $('termHintText').textContent = termHint;
 
@@ -1192,10 +1198,11 @@
         }`;
       });
       let repayHint;
-      const graduateCondition = canGraduate && sel.graduateNote ? ` ${sel.graduateNote}.` : '';
-      if (m.isGraduated) repayHint = `체증식 적용 중: 초기 월 상환액이 낮고 매달 조금씩 늘어납니다. 한도(DTI)는 첫 ${m.maxTerm > 10 ? 10 : 5}년 평균 상환액으로 심사합니다.${graduateCondition}`;
-      else if (canGraduate) repayHint = `만 40세 미만이라 체증식으로 초기 월 상환액을 낮출 수 있습니다.${graduateCondition}`;
-      else repayHint = `체증식 불가 — ${sel.graduateNote || '선택한 상품이 대상이 아님'}. 원리금균등으로 계산합니다.`;
+      // graduateNote 는 마침표로 끝나는 문장 — 가능하면 조건 안내, 불가면 사유
+      const graduateCondition = canGraduate && sel.graduateNote ? ` ${sel.graduateNote}` : '';
+      if (m.isGraduated) repayHint = `체증식으로 계산합니다. 처음에는 월 상환액이 적고 매달 조금씩 늘어납니다. 한도(DTI)는 첫 ${m.maxTerm > 10 ? 10 : 5}년 평균 상환액으로 심사합니다.${graduateCondition}`;
+      else if (canGraduate) repayHint = `만 40세 미만이라 체증식으로 처음 월 상환액을 낮출 수 있습니다.${graduateCondition}`;
+      else repayHint = `${sel.graduateNote || '선택한 상품은 체증식을 고를 수 없습니다.'} 원리금균등으로 계산합니다.`;
       $('repayHintText').textContent = repayHint;
 
       const usesDidim = sel.type === 'didimdol' || (sel.type === 'mix' && sel.label.startsWith('디딤돌'));
@@ -1206,7 +1213,7 @@
     function describeLoan(m) {
       const sel = m.selected;
       if (!sel.eligible) return `${sel.label} 대상 아님`;
-      if (m.mortgageTotal === 0) return m.need <= 0 ? '현금으로 충당 — 대출 필요 없음' : `${sel.label} 한도 0원`;
+      if (m.mortgageTotal === 0) return m.need <= 0 ? '현금으로 충분해 대출 필요 없음' : `${sel.label} 한도 0원`;
       if (m.parts.length > 1) {
         return m.parts.map(p => `${partName(sel, p)} ${formatManwon(p.principal, false)}`).join(' + ');
       }
@@ -1216,21 +1223,24 @@
     // 소득 대비 비율 바 갱신
     function renderRatio(textId, barId, monthly, netIncome) {
       if (netIncome <= 0) {
-        $(textId).textContent = '연봉 입력 필요';
+        $(textId).textContent = '연소득을 입력하세요';
         $(barId).style.width = '0%';
         return;
       }
       const ratio = (monthly / netIncome) * 100;
-      $(textId).textContent = `${ratio.toFixed(1)}% (여유 ${won(netIncome - monthly)})`;
+      const left = netIncome - monthly;
+      $(textId).textContent = `${ratio.toFixed(1)}% · 월 ${won(Math.abs(left))} ${left >= 0 ? '남음' : '모자람'}`;
       $(barId).style.width = `${Math.min(100, ratio)}%`;
     }
 
-    // 6년 차 문구 — 신용대출 완제·특례금리 종료가 겹치는 시점
+    // 6년 차 문구 — 신용대출 완제·특례금리 종료가 겹치는 시점이라 그 사유를 앞에 붙임
     function year6Label(m) {
-      const changes = [];
-      if (m.credit.used > 0) changes.push('신용 완제');
-      if (m.parts.some(p => p.rateAfter !== null)) changes.push('특례금리 종료');
-      return changes.length > 0 ? `6년 차(${changes.join('·')} 후)` : '6년 차';
+      const isCreditDone = m.credit.used > 0;
+      const isRateUp = m.parts.some(p => p.rateAfter !== null);
+      if (isCreditDone && isRateUp) return '신용대출을 다 갚고 특례금리가 끝난 6년 차';
+      if (isCreditDone) return '신용대출을 다 갚은 6년 차';
+      if (isRateUp) return '특례금리가 끝난 6년 차';
+      return '6년 차';
     }
 
     // 신용대출 안내 갱신 — 사람별 한도와 실제 사용액
@@ -1242,12 +1252,12 @@
         node.className = 'text-[11px] font-semibold text-rose-700';
         return;
       }
-      const limits = `최대 ${formatManwon(max, false)} — ${creditLimitText(people)}`;
+      const limits = `한도 ${formatManwon(max, false)}: ${creditLimitText(people)}`;
       if (!m.plan.isFeasible) {
-        node.textContent = `${limits}. 끝까지 받아도 ${formatManwon(m.shortfall, false)} 모자람`;
+        node.textContent = `${limits}. 한도까지 받아도 ${formatManwon(m.shortfall, false)} 모자랍니다.`;
         node.className = 'text-[11px] font-semibold text-rose-700';
       } else {
-        node.textContent = used > 0 ? `${limits}. 이 중 ${formatManwon(used, false)} 사용` : `${limits}. 현금과 주담대로 충분해 쓰지 않음`;
+        node.textContent = used > 0 ? `${limits}. 이 중 ${formatManwon(used, false)}을 받습니다.` : `${limits}. 현금과 주담대로 충분해 받지 않습니다.`;
         node.className = 'text-[11px] font-semibold text-slate-600';
       }
     }
@@ -1263,7 +1273,7 @@
         return;
       }
       const isPolicyOver = !isBank && m.dsr > POLICY.bank.dsrCap;
-      $('dsrText').textContent = `${pct(m.dsr)} / 상한 ${pct(POLICY.bank.dsrCap)}${isPolicyOver ? ' (정책대출은 미적용)' : ''}`;
+      $('dsrText').textContent = `${pct(m.dsr)} / 상한 ${pct(POLICY.bank.dsrCap)}${isPolicyOver ? ' (정책대출은 해당 없음)' : ''}`;
     }
 
     // 화면 전체 갱신
@@ -1311,7 +1321,7 @@
       $('topMortgageSub').textContent = describeLoan(m);
       $('topExtraCostDisplay').textContent = formatManwon(m.extraCostTotal);
       $('topExtraCostSub').textContent =
-        `부대 ${cd.totalClosing.toLocaleString()}만 + 가전 ${m.applianceTotal.toLocaleString()}만 + 수리 ${state.interior.toLocaleString()}만`;
+        `부대비용 ${cd.totalClosing.toLocaleString()}만 + 가전 ${m.applianceTotal.toLocaleString()}만 + 수리비 ${state.interior.toLocaleString()}만`;
       // ③ 필요 현금 — 주담대·신용대출을 최대로 받을 때 기준, 가진 현금과 비교
       const isShort = !m.plan.isFeasible;
       $('topNetCashDisplay').textContent = m.cashNeeded <= 0 ? '0원' : formatManwon(m.cashNeeded);
@@ -1319,17 +1329,17 @@
       $('topCashBadge').textContent = isShort ? '부족' : '가능';
       $('topCashBadge').className = `text-[10px] font-bold px-2 py-0.5 rounded-full ${isShort ? 'bg-rose-500/20 text-rose-300' : 'bg-emerald-500/20 text-emerald-300'}`;
       $('topNetCashSub').textContent = isShort
-        ? `${m.selected.label} 최대 대출 기준 · 가진 ${formatManwon(state.cash, false)} → ${formatManwon(m.shortfall, false)} 부족`
-        : `${m.selected.label} 최대 대출 기준 · 가진 ${formatManwon(state.cash, false)}이면 충분`;
+        ? `${m.selected.label} 최대 대출 기준 · 가진 현금 ${formatManwon(state.cash, false)}으로는 ${formatManwon(m.shortfall, false)} 부족`
+        : `${m.selected.label} 최대 대출 기준 · 가진 현금 ${formatManwon(state.cash, false)}으로 충분`;
       $('topFirstMonthlyDisplay').textContent = `${won(m.monthlyFirstYearTotal)} 원`;
       const afterSub = $('topAfterMonthlySub');
       afterSub.textContent = `${label6}: `;
-      el(afterSub, 'strong', 'text-slate-800', `월 ${won(m.monthlyAfter5)} 원`);
+      el(afterSub, 'strong', 'whitespace-nowrap text-slate-800', `월 ${won(m.monthlyAfter5)} 원`);
       $('topGradBadge').classList.toggle('hidden', !m.isGraduated);
 
       // 우측 조달 구조 — 총 소요 = 현금 + 주담대 + 신용대출 (+ 부족분)
       // 선택 상품 기준 — 추천 상자(가장 나은 상품 기준)와 숫자가 다를 수 있어 상품 이름을 붙임
-      let headline = `${m.selected.label} 기준 · 가진 현금 + 대출로 살 수 있음`;
+      let headline = `${m.selected.label} 기준 · 가진 현금과 대출로 살 수 있음`;
       if (isShort) headline = `${m.selected.label} 기준 · 현금과 대출을 다 합쳐도 모자란 돈`;
       else if (m.need <= 0) headline = '가진 현금으로 전부 낼 수 있음';
       $('fundingHeadline').textContent = headline;
@@ -1337,12 +1347,12 @@
       netCashEl.textContent = isShort ? `${formatManwon(m.shortfall)} 부족` : '자금 조달 가능';
       netCashEl.className = `text-2xl sm:text-3xl font-extrabold tracking-tight ${isShort ? 'text-rose-400' : 'text-emerald-400'}`;
       $('cashFormulaNote').textContent =
-        `총 소요 ${formatManwon(m.totalCost, false)} = 현금 ${formatManwon(m.cashUsed, false)} + 주담대 ${formatManwon(m.mortgageTotal, false)} + 신용 ${formatManwon(creditUsed, false)}${isShort ? ` + 부족 ${formatManwon(m.shortfall, false)}` : ''}`;
+        `총 소요 ${formatManwon(m.totalCost, false)} = 현금 ${formatManwon(m.cashUsed, false)} + 주담대 ${formatManwon(m.mortgageTotal, false)} + 신용대출 ${formatManwon(creditUsed, false)}${isShort ? ` + 부족 ${formatManwon(m.shortfall, false)}` : ''}`;
       $('ltvBadge').textContent = `LTV 상한 ${ltvPct} · 실제 ${actualLtv}%`;
       $('cashUsedDisplay').textContent = formatManwon(m.cashUsed, false);
       let cashSub = '가진 현금 전부';
       if (state.cash <= 0) cashSub = '가진 현금 없음';
-      else if (m.cashUsed < state.cash) cashSub = `가진 ${formatManwon(state.cash, false)} 중`;
+      else if (m.cashUsed < state.cash) cashSub = `가진 현금 ${formatManwon(state.cash, false)} 중`;
       $('cashUsedSub').textContent = cashSub;
       $('mortgageTotalDisplay').textContent = formatManwon(m.mortgageTotal, false);
       $('mortgageSplitDisplay').textContent = describeLoan(m);
@@ -1360,30 +1370,31 @@
       $('graduatedCompareBanner').classList.toggle('hidden', !m.isGraduated);
       $('monthlyFirst5Display').textContent = `${won(m.monthlyFirstYearTotal)} 원`;
       $('monthlyAfter5Display').textContent = `${won(m.monthlyAfter5)} 원`;
-      $('afterPeriodLabel').textContent = `${label6} 월 상환액`;
-      $('ratio2Label').textContent = `${label6} 비중`;
+      // 좁은 칸이라 사유는 아래 줄(afterNotes)에 두고 제목은 짧게
+      $('afterPeriodLabel').textContent = '6년 차 월 상환액';
+      $('ratio2Label').textContent = '6년 차 상환액 비중';
 
-      const mortgageWord = m.isGraduated ? '체증 주담대' : '주담대';
+      const mortgageWord = m.isGraduated ? '체증식 주담대' : '주담대';
       $('monthlyBreakdownDisplay').textContent = creditUsed > 0
-        ? `${mortgageWord} ${won(m.mortgageYear1Monthly)} + 신용 ${won(m.creditMonthly)}`
+        ? `${mortgageWord} ${won(m.mortgageYear1Monthly)} + 신용대출 ${won(m.creditMonthly)}`
         : `${mortgageWord}만`;
       const rateChange = m.parts.find(p => p.rateAfter !== null);
       const afterNotes = [];
+      if (creditUsed > 0) afterNotes.push('신용대출 상환 끝');
       if (rateChange) afterNotes.push(`금리 연 ${rateChange.rate.toFixed(2)}% → ${rateChange.rateAfter.toFixed(2)}%`);
-      if (creditUsed > 0) afterNotes.push('신용대출 끝');
       $('monthlyAfterBreakdownDisplay').textContent = afterNotes.length > 0 ? afterNotes.join(' · ') : `${mortgageWord}만`;
 
       if (m.isGraduated) {
-        $('graduatedSavingBadge').textContent = `균등 대비 1년 차 월 ${won(m.initialMonthlySaving)} 절감`;
+        $('graduatedSavingBadge').textContent = `원리금균등보다 1년 차 월 ${won(m.initialMonthlySaving)} 적게 냄`;
         $('compareEqualText').textContent = `월 ${won(m.equalFirst5Monthly)} 원`;
         $('compareGradText').textContent = `월 ${won(m.monthlyFirstYearTotal)} 원`;
         $('year5MonthlyText').textContent = `월 ${won(m.monthlyYear5Total)}`;
         $('year6MonthlyText').textContent = `월 ${won(m.monthlyAfter5)}`;
-        $('firstPeriodLabel').textContent = '1년 차(초기) 월 상환액';
-        $('ratio1Label').textContent = '1년 차(초기) 상환액 비중';
+        $('firstPeriodLabel').textContent = '1년 차 월 상환액';
+        $('ratio1Label').textContent = '1년 차 상환액 비중';
       } else {
-        $('firstPeriodLabel').textContent = '초기 5년간 월 상환액';
-        $('ratio1Label').textContent = '초기 5년 상환액 비중';
+        $('firstPeriodLabel').textContent = '처음 5년 월 상환액';
+        $('ratio1Label').textContent = '처음 5년 상환액 비중';
       }
 
       // 소득·심사 비율
@@ -1437,7 +1448,7 @@
           labels,
           datasets: [
             {
-              label: '총 남은 원금 (주담대+신용)',
+              label: '남은 원금 합계 (주담대+신용대출)',
               data: totalDebtSeries,
               borderColor: '#f59e0b',
               backgroundColor: 'rgba(245, 158, 11, 0.14)',
@@ -1518,7 +1529,7 @@
       let loanLines;
       if (m.mortgageTotal > 0) {
         loanLines = [
-          `• 주담대: ${sel.label}${isRecommended ? '(추천)' : ''} ${formatManwon(m.mortgageTotal)}${m.isGraduated ? ' · 체증식' : ''}`,
+          `• 주담대: ${sel.label} ${formatManwon(m.mortgageTotal)}${m.isGraduated ? ' · 체증식' : ''}${isRecommended ? ' · 추천 상품' : ''}`,
           ...m.parts.map(p => {
             const head = m.parts.length > 1 ? `${partName(sel, p)} ${formatManwon(p.principal, false)} · ` : '';
             const after = p.rateAfter !== null ? ` · ${p.changeYear + 1}년 차부터 연 ${p.rateAfter.toFixed(2)}%` : '';
@@ -1527,38 +1538,38 @@
           `• 한도: 최대 ${formatManwon(sel.principal)} (${sel.binding} 기준)`
         ];
       } else if (m.need <= 0) {
-        loanLines = ['• 주담대: 필요 없음 (현금으로 충당)'];
+        loanLines = ['• 주담대: 필요 없음 (현금으로 충분)'];
       } else {
         const reason = sel.reasons[0] || (sel.binding ? `${sel.binding} 기준 한도 0원` : '');
         loanLines = [`• 주담대: ${sel.label} 대상 아님${reason ? ` (${reason})` : ''}`];
       }
       const { advice } = m;
       const resultLines = m.plan.isFeasible
-        ? [`▶ 살 수 있음 — 현금 ${formatManwon(m.cashUsed)} 사용`]
+        ? [`▶ 살 수 있음 (현금 ${formatManwon(m.cashUsed)} 사용)`]
         : [`▶ ${sel.label} 기준 ${formatManwon(m.shortfall)} 부족 (대출을 최대로 받아도 현금 ${formatManwon(m.cashNeeded)} 필요)`];
       if (!m.plan.isFeasible && advice.isFeasible) {
         resultLines.push(advice.creditOnly
-          ? '▶ 주담대 없이 현금 + 신용대출로는 살 수 있음'
+          ? '▶ 주담대 없이 현금과 신용대출로는 살 수 있음'
           : `▶ 추천 상품(${m.loans.products[advice.recommended].label})으로는 살 수 있음`);
       }
       const affordableLine = m.affordablePrice === null
-        ? `▶ 지금 조건으로는 ${formatManwon(PRICE_RANGE.min)}짜리 집도 어려움`
+        ? `▶ 지금 조건으로는 ${formatManwon(PRICE_RANGE.min)}짜리 집도 사기 어려움`
         : `▶ 살 수 있는 최고 매매가(가장 유리한 상품 기준): 약 ${formatManwon(Math.max(m.affordablePrice, advice.isFeasible ? state.price : 0))}`;
       const monthlyLines = m.isGraduated
         ? [
-            `• 1년 차 월 상환액: 약 ${won(m.monthlyFirstYearTotal)} 원 (균등 대비 월 ${won(m.initialMonthlySaving)} 절감)`,
+            `• 1년 차 월 상환액: 약 ${won(m.monthlyFirstYearTotal)} 원 (원리금균등보다 월 ${won(m.initialMonthlySaving)} 적음)`,
             `• 5년 차: 약 ${won(m.monthlyYear5Total)} 원`,
             `• ${label6}: 약 ${won(m.monthlyAfter5)} 원`
           ]
         : [
-            `• 초기 5년 월 상환액: 약 ${won(m.monthlyFirstYearTotal)} 원`,
+            `• 처음 5년 월 상환액: 약 ${won(m.monthlyFirstYearTotal)} 원`,
             `• ${label6}: 약 ${won(m.monthlyAfter5)} 원`
           ];
 
       return [
         `[내집마련 자금 요약]`,
         `• 매매가: ${formatManwon(state.price)}`,
-        `• 부대비용: 약 ${cd.totalClosing.toLocaleString()}만 원 (취득세 ${cd.finalTax}만 / 중개 ${cd.finalBrokerFee}만 / 등기 ${cd.finalRegFee}만)`,
+        `• 부대비용: 약 ${cd.totalClosing.toLocaleString()}만 원 (취득세 ${cd.finalTax}만 · 중개보수 ${cd.finalBrokerFee}만 · 등기 ${cd.finalRegFee}만)`,
         `• 인테리어: ${state.interior.toLocaleString()}만 원`,
         `• 혼수가전(${m.applianceTotal.toLocaleString()}만): ${selectedApps || '없음'}`,
         `• 주택 구입에 쓸 현금: ${formatManwon(state.cash)}`,
@@ -1708,7 +1719,7 @@
           syncInputsWithState();
           recalculateAndRender();
           const basis = atPrice.advice.creditOnly ? '현금 + 신용대출' : atPrice.loans.products[state.loanType].label;
-          showToast(`매매가 ${formatManwon(state.price, false)} · ${basis} 기준으로 계산합니다.`);
+          showToast(`매매가 ${formatManwon(state.price, false)}, ${basis} 기준으로 다시 계산했습니다.`);
         }
       });
       document.querySelectorAll('.term-btn').forEach(btn => {
@@ -1726,8 +1737,8 @@
         });
       });
 
-      const handleCopyLink = () => copyToClipboard(buildShareURL(), '현재 조건이 담긴 링크가 복사되었습니다!');
-      const handleCopyKakao = () => copyToClipboard(buildKakaoSummaryText(), '카톡 공유용 요약이 복사되었습니다!');
+      const handleCopyLink = () => copyToClipboard(buildShareURL(), '현재 조건이 담긴 링크를 복사했습니다.');
+      const handleCopyKakao = () => copyToClipboard(buildKakaoSummaryText(), '카톡에 붙여 넣을 요약을 복사했습니다.');
       $('btnCopyLink').addEventListener('click', handleCopyLink);
       $('btnMobileLink').addEventListener('click', handleCopyLink);
       $('btnCopyKakao').addEventListener('click', handleCopyKakao);

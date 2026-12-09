@@ -314,7 +314,7 @@ near(m.dti, 0.6, 0.002, '신생아 체증식 DTI 표시');
 // 혼합에서 보금자리만 체증식이 안 되면(50년) 그 사유를 보여 줌
 p = loans({ term: 50, fundRateType: 'fixed', repayType: 'graduated' }).products.mix;
 assert.equal(p.canGraduate, false);
-assert.equal(p.graduateNote, '50년 만기는 체증식 불가');
+assert.equal(p.graduateNote, '50년 만기는 체증식을 고를 수 없습니다.');
 // 대출이 0원이면 체증식 적용으로 보지 않음
 assert.ok(!run({ loanType: 'bogeum', repayType: 'graduated', cash: 60000 }).isGraduated);
 // 체증식 정의: 매월 원리금 합계가 만기까지 증가 — 금리가 높아도(보금자리 40년 5.45%) 초기 부담이 균등보다 작아야 함

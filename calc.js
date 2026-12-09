@@ -579,9 +579,9 @@ function eligibleLoan(type, label, fields) {
  * @return { canGraduate, graduateNote }
  */
 function fundGraduation(s, isFixedRate) {
-  if (s.age >= POLICY.fund.graduatedAgeUnder) return { canGraduate: false, graduateNote: '체증식은 만 40세 미만만 가능' };
-  if (!isFixedRate) return { canGraduate: false, graduateNote: '기금 대출 체증식은 순수 고정금리만 가능' };
-  return { canGraduate: true, graduateNote: '기금 대출 체증식은 근로소득자만 가능 (사업소득자 불가)' };
+  if (s.age >= POLICY.fund.graduatedAgeUnder) return { canGraduate: false, graduateNote: '체증식은 만 40세 미만만 고를 수 있습니다.' };
+  if (!isFixedRate) return { canGraduate: false, graduateNote: '기금 대출 체증식은 순수 고정금리일 때만 고를 수 있습니다.' };
+  return { canGraduate: true, graduateNote: '기금 대출 체증식은 근로소득자만 받을 수 있습니다(사업소득자 제외).' };
 }
 
 // 체증식을 골랐고 그 상품에서 가능한지 확인
@@ -601,12 +601,12 @@ function fundRoomDeduction(s, ctx) {
 }
 
 // 전입·실거주 의무 안내 (기금 대출 / 수도권·규제지역 주담대)
-const FUND_MOVE_IN_NOTE = `대출 후 ${POLICY.fundMoveIn.months}개월 안에 전입하고 ${POLICY.fundMoveIn.residenceYears}년 이상 실거주해야 함 (어기면 대출 회수)`;
+const FUND_MOVE_IN_NOTE = `대출을 받은 뒤 ${POLICY.fundMoveIn.months}개월 안에 전입하고 ${POLICY.fundMoveIn.residenceYears}년 이상 실제로 살아야 합니다. 어기면 대출이 회수됩니다.`;
 // 나이 입력은 본인 것뿐이라 배우자 명의 신청이면 안내
-const SPOUSE_AGE_NOTE = '나이 조건(만기·체증식)은 본인 나이로 계산 — 배우자 나이가 다르면 결과가 달라질 수 있음';
+const SPOUSE_AGE_NOTE = '만기·체증식의 나이 조건은 본인 나이로 계산했습니다. 신청인인 배우자의 나이가 다르면 결과가 달라질 수 있습니다.';
 // 체증식 DTI 심사 기준 (한도 이름에 붙임) — 만기 10년이면 첫 5년
 const graduatedDtiNote = (term) => `체증식 첫 ${term > 10 ? 10 : 5}년 평균`;
-const CAPITAL_MOVE_IN_NOTE = `수도권·규제지역은 대출 후 ${POLICY.bank.moveInMonths}개월 안에 전입해야 함`;
+const CAPITAL_MOVE_IN_NOTE = `수도권·규제지역 주택은 대출을 받은 뒤 ${POLICY.bank.moveInMonths}개월 안에 전입해야 합니다.`;
 
 /**
  * 디딤돌 심사 — 신혼이면 신혼부부전용, 아니면 생애최초 디딤돌
@@ -632,7 +632,7 @@ function evaluateDidim(s, ctx) {
     borrowerKey = isNewlywed ? pickSingleBorrower(s, spec.singleIncomeCap) : null;
     if (!borrowerKey) {
       reasons.push(isNewlywed
-        ? `부부합산 연소득 ${manwon(spec.incomeCap)} 초과, 1인 ${manwon(spec.singleIncomeCap)} 이하인 신청인도 없음`
+        ? `부부합산 연소득 ${manwon(spec.incomeCap)} 초과, 1인 소득 기준(${manwon(spec.singleIncomeCap)} 이하)으로 신청할 사람도 없음`
         : `부부합산 연소득 ${manwon(spec.incomeCap)} 초과`);
     }
   }
@@ -647,7 +647,7 @@ function evaluateDidim(s, ctx) {
     ? POLICY.fund.tenYearOnTenTermAdd
     : POLICY.fund.rateTypeAdd[s.fundRateType];
   if (typeAdd > 0) adds.push({ label: `${FUND_RATE_TYPE_LABELS[s.fundRateType]} 가산`, value: typeAdd });
-  if (!ctx.isCapital) adds.push({ label: '수도권 밖 주택', value: -POLICY.fund.localDiscount });
+  if (!ctx.isCapital) adds.push({ label: '수도권 밖 주택 금리 인하', value: -POLICY.fund.localDiscount });
 
   const prefs = [];
   const childPref = spec.childPref[Math.min(3, s.children)];
@@ -672,14 +672,14 @@ function evaluateDidim(s, ctx) {
 
   const notes = [];
   if (borrowerKey) {
-    notes.push(`${borrowerName(borrowerKey)}(연 ${manwon(s[borrowerKey])}) 명의로 신청 — 신혼 1인 소득 기준. 금리 +${spec.singleIncomeAdd}%p, DTI는 ${borrowerName(borrowerKey)} 소득만으로 심사. 매매계약자와 대출신청인이 같아야 함`);
+    notes.push(`${borrowerName(borrowerKey)}(연 ${manwon(s[borrowerKey])}) 명의로 신청해 신혼부부 1인 소득 기준을 적용했습니다. 금리가 ${spec.singleIncomeAdd}%p 더 붙고, DTI는 ${borrowerName(borrowerKey)} 소득만으로 심사합니다. 매매계약자와 대출 신청인이 같아야 합니다.`);
     if (borrowerKey === 'salary2') notes.push(SPOUSE_AGE_NOTE);
   }
-  if (deduction > 0) notes.push(`수도권 아파트 방공제 ${manwon(deduction)} 차감 (최우선변제 소액임차보증금, 보증으로 면제 불가)`);
+  if (deduction > 0) notes.push(`수도권 아파트라 방공제 ${manwon(deduction)}을 뺐습니다. 보증(MCG)으로도 면제되지 않습니다.`);
   else if (ctx.roomDeduction > 0) {
-    notes.push(`방공제 ${manwon(ctx.roomDeduction)} 면제 — ${ctx.region.capital ? '연소득 4천 이하·3억 이하 주택' : '수도권 밖'}이라 모기지신용보증(MCG, 보증료 있음)으로 대체. 은행이 MCG를 받지 않으면 한도가 그만큼 줄어듦`);
+    notes.push(`${ctx.region.capital ? '연소득이 4천만 이하이고 집값이 3억 이하라' : '수도권 밖 주택이라'} 방공제 ${manwon(ctx.roomDeduction)}을 빼지 않고 모기지신용보증(MCG, 보증료 있음)으로 계산했습니다. 은행이 MCG를 받아 주지 않으면 한도가 그만큼 줄어듭니다.`);
   }
-  if (s.term > Math.max(...POLICY.fund.terms)) notes.push('기금 대출은 최장 30년');
+  if (s.term > Math.max(...POLICY.fund.terms)) notes.push('기금 대출은 만기가 최장 30년입니다.');
   notes.push(FUND_MOVE_IN_NOTE);
 
   return eligibleLoan('didimdol', label, {
@@ -705,7 +705,7 @@ function evaluateNewborn(s, ctx) {
 
   const isDual = s.salary1 > 0 && s.salary2 > 0;
   if (isDual && (ctx.income > spec.dualIncomeCap || Math.max(s.salary1, s.salary2) > spec.incomeCap)) {
-    reasons.push(`맞벌이 부부합산 ${formatManwon(spec.dualIncomeCap, false)} 또는 1인 ${formatManwon(spec.incomeCap, false)} 초과`);
+    reasons.push(`맞벌이 부부합산 연소득 ${formatManwon(spec.dualIncomeCap, false)} 초과 또는 1인 ${formatManwon(spec.incomeCap, false)} 초과`);
   } else if (!isDual && ctx.income > spec.incomeCap) {
     reasons.push(`외벌이 연소득 ${formatManwon(spec.incomeCap, false)} 초과`);
   }
@@ -718,7 +718,7 @@ function evaluateNewborn(s, ctx) {
   const term = resolveTerm(POLICY.fund.terms, s.term);
   const table = spec.rates[term];
   const baseRate = table[bracketIndex(spec.brackets, ctx.income)];
-  const adds = ctx.isCapital ? [] : [{ label: '수도권 밖 주택', value: -POLICY.fund.localDiscount }];
+  const adds = ctx.isCapital ? [] : [{ label: '수도권 밖 주택 금리 인하', value: -POLICY.fund.localDiscount }];
 
   const prefs = [];
   const subPref = POLICY.fund.subscriptionPref[s.subscription] || 0;
@@ -754,13 +754,13 @@ function evaluateNewborn(s, ctx) {
   ];
   const { principal, binding } = applyLimits(limits);
   const afterNote = isHighIncome
-    ? ` (연소득 8,500만 초과: 접수한 달의 고시 금리 — ${POLICY.asOf} 접수분 ${spec.afterSpecialMarketRate}%, 달마다 바뀜)`
+    ? ` 연소득이 8,500만을 넘어 접수한 달의 고시 금리를 적용했습니다. 고시 금리는 매달 바뀌며, ${POLICY.asOf} 접수분은 ${spec.afterSpecialMarketRate}%입니다.`
     : '';
   const notes = [
-    `특례금리는 ${spec.specialYears}년간 적용, 6년 차부터 연 ${rateAfter.toFixed(2)}%로 오름${afterNote}. 기간 중 추가 출산 1명당 5년 연장(최장 20년)`
+    `특례금리는 ${spec.specialYears}년 동안 적용되고, 6년 차부터 연 ${rateAfter.toFixed(2)}%로 오릅니다.${afterNote} 특례 기간 중 추가로 출산하면 1명당 5년씩 늘어납니다(최장 20년).`
   ];
-  if (deduction > 0) notes.push(`6억 초과 주택이라 방공제 ${manwon(deduction)} 차감`);
-  if (s.term > Math.max(...POLICY.fund.terms)) notes.push('기금 대출은 최장 30년');
+  if (deduction > 0) notes.push(`6억 초과 주택이라 방공제 ${manwon(deduction)}을 뺐습니다.`);
+  if (s.term > Math.max(...POLICY.fund.terms)) notes.push('기금 대출은 만기가 최장 30년입니다.');
   notes.push(FUND_MOVE_IN_NOTE);
 
   return eligibleLoan('newborn', label, {
@@ -812,7 +812,7 @@ function evaluateBogeum(s, ctx, borrower = null) {
     borrowerKey = s.newlywed && isCandidateOk ? candidate : null;
     if (!borrowerKey) {
       reasons.push(s.newlywed
-        ? `부부합산 연소득 ${manwon(incomeCap)} 초과, 1인 ${manwon(spec.singleIncomeCap)} 이하인 신청인도 없음`
+        ? `부부합산 연소득 ${manwon(incomeCap)} 초과, 1인 소득 특례(${manwon(spec.singleIncomeCap)} 이하)로 신청할 사람도 없음`
         : `부부합산 연소득 ${manwon(incomeCap)} 초과`);
     }
   }
@@ -835,8 +835,8 @@ function evaluateBogeum(s, ctx, borrower = null) {
   const { rate, items } = finalizeRate(baseRate, adds, prefs, spec.prefCap, 0);
 
   let graduation = { canGraduate: true, graduateNote: '' };
-  if (s.age >= spec.graduatedAgeUnder) graduation = { canGraduate: false, graduateNote: '체증식은 만 40세 미만만 가능' };
-  else if (term === 50) graduation = { canGraduate: false, graduateNote: '50년 만기는 체증식 불가' };
+  if (s.age >= spec.graduatedAgeUnder) graduation = { canGraduate: false, graduateNote: '체증식은 만 40세 미만만 고를 수 있습니다.' };
+  else if (term === 50) graduation = { canGraduate: false, graduateNote: '50년 만기는 체증식을 고를 수 없습니다.' };
   const isGraduated = usesGraduated(s, graduation);
 
   // 아파트는 방공제 없음 (HF 업무처리기준)
@@ -850,10 +850,10 @@ function evaluateBogeum(s, ctx, borrower = null) {
 
   const notes = [];
   if (borrowerKey) {
-    notes.push(`${borrowerName(borrowerKey)}(연 ${manwon(s[borrowerKey])}) 명의로 신청 — 신혼 1인 소득 특례. DTI는 ${borrowerName(borrowerKey)} 소득만으로 심사, 소득 조건이 걸린 우대금리는 받지 못함`);
+    notes.push(`${borrowerName(borrowerKey)}(연 ${manwon(s[borrowerKey])}) 명의로 신청해 신혼부부 1인 소득 특례를 적용했습니다. DTI는 ${borrowerName(borrowerKey)} 소득만으로 심사하고, 소득 조건이 있는 우대금리는 받을 수 없습니다.`);
     if (borrowerKey === 'salary2') notes.push(SPOUSE_AGE_NOTE);
   }
-  if (term < s.term) notes.push(`만 ${s.age}세는 ${s.term}년 만기 불가 — ${term}년으로 계산`);
+  if (term < s.term) notes.push(`만 ${s.age}세는 ${s.term}년 만기를 쓸 수 없어 ${term}년으로 계산했습니다.`);
   if (ctx.isCapital) notes.push(CAPITAL_MOVE_IN_NOTE);
 
   return eligibleLoan('bogeum', label, {
@@ -898,14 +898,14 @@ function evaluateMix(s, ctx, fund, bogeum) {
   if (principal <= 0) {
     // 0 이하가 될 수 있는 건 LTV·DTI 둘뿐 (상품 한도는 양수 상수)
     const exhausted = binding.includes('DTI') ? '소득 기준(DTI)' : '집값 기준(LTV)';
-    return ineligibleLoan('mix', label, [`${fund.label}만으로 ${exhausted} 한도를 다 써서 보금자리를 더할 수 없음`]);
+    return ineligibleLoan('mix', label, [`${fund.label}만으로 ${exhausted} 한도를 다 써서 보금자리론을 더 받을 수 없음`]);
   }
 
   return eligibleLoan('mix', label, {
     notes: [
       ...new Set([...fund.notes, ...bogeum.notes.filter(n => n !== CAPITAL_MOVE_IN_NOTE)]),
-      '기금 대출이 1순위, 보금자리론이 2순위 근저당 (HF FAQ 464)',
-      '은행에서 받은 디딤돌을 보금자리 한도에서 얼마로 빼는지(대출 잔액·채권최고액)는 공사 확인 필요 — 채권최고액이면 보금자리 몫이 줄어듦'
+      '기금 대출이 1순위, 보금자리론이 2순위 근저당입니다(한국주택금융공사 FAQ 464).',
+      '은행에서 받은 기금 대출을 보금자리론 한도에서 대출 잔액으로 뺄지 채권최고액으로 뺄지는 한국주택금융공사에 확인해야 합니다. 채권최고액으로 빼면 보금자리론 몫이 줄어듭니다.'
     ],
     parts: [fundPart, { ...bogeumBase, principal }],
     limits, binding,
@@ -976,16 +976,20 @@ function evaluateBank(s, ctx) {
   const { principal, binding } = applyLimits(limits);
   if (principal <= 0) return ineligibleLoan('bank', label, ['소득 대비 상환 여력(DSR)이 없음']);
 
+  const rateTypeLabel = BANK_RATE_TYPE_LABELS[s.bankRateType];
+  const stressNote = stressAdd > 0
+    ? `${rateTypeLabel}은 한도를 심사할 때 ${stressAdd.toFixed(2)}%p를 더한 금리로 DSR을 계산합니다(스트레스 DSR).`
+    : `${rateTypeLabel}은 스트레스 금리를 더하지 않고 DSR을 계산합니다.`;
   const notes = [
-    `금리는 은행·신용점수에 따라 다름 — 입력한 금리로 계산. ${BANK_RATE_TYPE_LABELS[s.bankRateType]}은 한도 심사 때 ${stressAdd.toFixed(2)}%p를 더한 금리로 DSR을 계산(스트레스 DSR)`,
-    `방공제 ${manwon(deduction)} 차감 — 모기지보험(MCI)을 받아 주는 은행이면 그만큼 더 나옴. 2026.11 기준 5대 은행 중 하나은행만(혼합형), 우리·신한은 2027.1 실행분부터 재개 [기사]`,
-    'KB국민은행은 자체 기준으로 주담대 최대 3억 (2026.7.10~) [기사]'
+    `금리는 은행과 신용점수에 따라 달라 입력한 금리로 계산했습니다. ${stressNote}`,
+    `방공제 ${manwon(deduction)}을 뺐습니다. 모기지보험(MCI)에 가입해 주는 은행이면 그만큼 더 받을 수 있습니다. 2026.11 기준 5대 은행 중 하나은행만 가능하고(혼합형), 우리·신한은행은 2027.1 실행분부터 다시 가능합니다(보도 기준).`,
+    'KB국민은행은 2026.7.10부터 자체 기준으로 주담대를 최대 3억까지만 내줍니다(보도 기준).'
   ];
   if (!ctx.isCapital && s.bankRateType !== 'fixed') {
-    notes.push(`수도권 밖 스트레스 가산 ${spec.stressBase.other}%p는 2026.12.31까지 — 2027년 기준은 아직 발표 없음`);
+    notes.push(`수도권 밖 스트레스 가산 ${spec.stressBase.other}%p는 2026.12.31까지 적용되며, 2027년 기준은 아직 발표되지 않았습니다.`);
   }
   if (ctx.isCapital) notes.push(CAPITAL_MOVE_IN_NOTE);
-  if (ctx.isCapital && s.term > spec.capitalMaxTerm) notes.push(`수도권·규제지역 주담대 만기는 최장 ${spec.capitalMaxTerm}년`);
+  if (ctx.isCapital && s.term > spec.capitalMaxTerm) notes.push(`수도권·규제지역 주담대는 만기가 최장 ${spec.capitalMaxTerm}년입니다.`);
 
   return eligibleLoan('bank', label, {
     notes,
@@ -993,7 +997,7 @@ function evaluateBank(s, ctx) {
     limits, binding, dtiIncome: ctx.income, borrowerKey: null,
     terms,
     canGraduate: false,
-    graduateNote: '시중은행 체증식은 계산하지 않음'
+    graduateNote: '시중은행 주담대는 체증식을 계산하지 않습니다.'
   });
 }
 
